@@ -336,7 +336,8 @@ body.rail-open #rail{display:block}
 .rv-row.k-undecided .rv-rtitle,.rv-row[aria-current=step] .rv-rtitle{color:var(--ink)}.rv-row[aria-current=step] .rv-rtitle{font-weight:600}
 .rv-tag{font-size:11px;font-weight:500;color:var(--mut);background:var(--soft);border-radius:4px;padding:0 6px;white-space:nowrap}.rv-tag.q{color:var(--warnfg);background:var(--warnbg)}.rv-tag.fx{color:var(--okfg);background:var(--okbg)}
 .rv-sevd{width:6px;height:6px;border-radius:50%;flex:none;margin-left:auto}.rv-sevd.high{background:var(--highfg)}.rv-sevd.medium{background:var(--medfg)}
-#rmain{flex:1;min-width:0;overflow-y:auto;padding:28px 40px 40px}
+#rcol{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+#rmain{flex:1;min-width:0;min-height:0;overflow-y:auto;padding:28px 40px 40px}
 .rv-art{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "shot" "b";row-gap:26px}
 .rv-a{grid-area:a;min-width:0}.rv-b{grid-area:b;min-width:0}.rv-shot{grid-area:shot;min-width:0}
 .rv-area{font-size:13px;color:var(--mut);margin-bottom:12px}
@@ -380,23 +381,25 @@ body.rail-open #rail{display:block}
 .rv-ta{margin-top:8px;width:100%;min-height:84px;resize:vertical;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.55;padding:10px 12px}
 .rv-ta::placeholder{color:var(--mut)}.rv-ta:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #dock{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);border-top:1px solid var(--line)}
-#ask{flex:none;background:var(--bar);border-top:1px solid var(--line)}
-#askthread{display:flex;flex-direction:column;max-height:min(46vh,520px)}
+#ask{position:absolute;left:0;right:0;bottom:14px;z-index:5;padding:0 40px;pointer-events:none}#ask>*{max-width:1040px;margin-left:auto;margin-right:auto;pointer-events:auto}
+body.has-ask #rmain{padding-bottom:96px!important}
+#askthread{display:flex;flex-direction:column;max-height:min(52vh,560px);margin-bottom:8px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.22)}
 .ask-h{display:flex;align-items:center;gap:10px;padding:8px 16px 2px}.ask-h .rv-ib{width:30px;height:30px}
 #askmsgs{overflow-y:auto;padding:6px 16px 10px;display:flex;flex-direction:column;gap:10px}
 .am{font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
 .am.u{align-self:flex-end;max-width:min(760px,88%);background:var(--accbg);border-radius:12px 12px 4px 12px;padding:7px 12px}
 .am.u button{border:0;background:var(--idbg);color:var(--idfg);border-radius:5px;padding:0 6px;margin-right:6px;font:600 11.5px/1.7 "JetBrains Mono",Consolas,monospace;cursor:pointer}
-.am.a{align-self:flex-start;max-width:min(980px,96%);background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:10px 14px}
+.am.a{align-self:flex-start;max-width:min(980px,96%);background:var(--bg);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:10px 14px}
 .am.a p{margin:0 0 8px}.am.a>:last-child{margin-bottom:0}.am.a ul,.am.a ol{margin:0 0 8px;padding-left:22px}.am.a li{margin:2px 0}
 .am.a pre{margin:0 0 8px;padding:8px 10px;background:var(--soft);border-radius:6px;overflow-x:auto;font:12.5px/1.45 "JetBrains Mono",Consolas,monospace;white-space:pre}
 .am.a table{border-collapse:collapse;margin:0 0 8px;font-size:13.5px}.am.a td,.am.a th{border:1px solid var(--line2);padding:3px 8px;text-align:left;vertical-align:top}
 .am.p{color:var(--mut);font-size:13px}.am.p::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--acc);animation:askp 1s ease-in-out infinite alternate}
 @keyframes askp{from{opacity:.25}to{opacity:1}}
 .am.e{align-self:flex-start;background:var(--highbg);color:var(--highfg);border-radius:10px;padding:7px 12px;font-size:14px}
-#askform{display:flex;align-items:center;gap:8px;padding:8px 16px}
-#askq{flex:1;min-width:0;border:1px solid var(--line2);border-radius:999px;background:var(--surface);color:var(--ink);padding:8px 16px;font-size:14.5px}
-#askq:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#askform{display:flex;align-items:center;gap:8px;padding:5px;background:var(--surface);border:1px solid var(--line2);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+#askform:focus-within{border-color:var(--acc)}
+#askq{flex:1;min-width:0;border:0;border-radius:999px;background:transparent;color:var(--ink);padding:8px 16px;font-size:14.5px}
+#askq:focus{outline:none}
 #asksend{flex:none;border:0;border-radius:999px;background:var(--acc);color:var(--surface);padding:8px 18px;font-size:14px;font-weight:600;cursor:pointer}
 #asksend.stop{background:var(--soft);color:var(--ink)}#askshow{border-radius:999px}
 .rv-nav{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
@@ -440,7 +443,7 @@ body.compact .rv-h1{font-size:21px;margin-top:8px}
 body.compact .rv-issue{font-size:15px;line-height:1.55}
 body.compact .rv-opt{padding:8px 12px;font-size:14px}
 body.compact .rv-ta{min-height:52px;font-size:14px;padding:8px 10px}
-body.compact #dock{padding:7px 12px}body.compact #askform{padding:6px 12px}body.compact .rv-nav{padding:7px 12px}body.compact .rv-dec{padding:7px 16px}
+body.compact #dock{padding:7px 12px}body.compact #ask{padding:0 20px}body.compact .rv-nav{padding:7px 12px}body.compact .rv-dec{padding:7px 16px}
 body.compact .rv-area{display:none}
 body.m-list .rv-dens{display:none}
 #list{width:100%;max-width:1280px;margin:0 auto;padding:8px 24px 64px}
@@ -483,7 +486,7 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
 @media (max-width:960px){#rail{position:absolute;top:0;bottom:0;left:0;z-index:7;width:min(320px,86vw);box-shadow:0 12px 32px rgba(0,0,0,.3)}body.rail-open .rv-scrim{display:block;position:absolute;inset:0;z-index:6;border:0;padding:0;background:rgba(10,10,10,.45);cursor:pointer}#rmain{padding:20px 20px 28px}}
 @media (max-width:760px){.rv-hide-md{display:none!important}#dock{flex-wrap:wrap;gap:8px}.rv-decs{order:-1;flex:1 1 100%}.rv-dec{flex:1;padding:10px 12px}.rv-grow{display:none}.rv-nav{flex:1}.rv-h1{font-size:23px}.rv-issue{font-size:16px}.rv-kbd{display:none}body.m-review{--toastb:128px}
 .lc{flex-direction:column}.lc-th button{width:120px;height:80px}#list{padding:8px 16px 48px}.lv-tools{position:static}}
-@media (max-width:520px){.rv-hide-sm{display:none!important}#rmain,body.compact #rmain{padding:14px 14px 20px}.rv-figbody{padding:10px}.rv-det dl{grid-template-columns:1fr}}
+@media (max-width:520px){.rv-hide-sm{display:none!important}#rmain,body.compact #rmain{padding:14px 14px 20px}#ask,body.compact #ask{padding:0 10px}.rv-figbody{padding:10px}.rv-det dl{grid-template-columns:1fr}}
 </style></head><body class="m-review">
 <div id="app">
 <header class="rv-top">
@@ -501,11 +504,11 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
 <div id="review">
  <button class="rv-scrim" type="button" id="scrim" aria-label="Close the step list"></button>
  <nav id="rail" aria-label="Steps"><div class="rv-railh"><span class="rv-lbl">Steps</span><span class="rv-seg" id="rf"><button type="button" data-f="all">All</button><button type="button" data-f="undecided">Undecided</button><button type="button" data-f="q">Questions</button></span></div><div class="rv-rows" id="rows"></div></nav>
- <main id="rmain"></main>
-</div>
+ <div id="rcol"><main id="rmain"></main>
 <div id="ask" hidden>
- <div id="askthread" hidden><div class="ask-h"><span class="rv-lbl">Ask Claude</span><span class="mut" style="font-size:12.5px">reads the evidence and the code, changes nothing</span><span class="sp"></span><button class="rv-ghost" type="button" id="asknew">New chat</button><button class="rv-ib" type="button" id="askmin" title="Hide the answers" aria-label="Hide the answers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="askmsgs" aria-live="polite"></div></div>
- <form id="askform"><input id="askq" type="text" autocomplete="off" aria-label="Ask Claude about this card"><button class="rv-ghost" type="button" id="askshow" hidden></button><button type="submit" id="asksend">Ask</button></form>
+  <div id="askthread" hidden><div class="ask-h"><span class="rv-lbl">Ask Claude</span><span class="mut" style="font-size:12.5px">reads the evidence and the code, changes nothing</span><span class="sp"></span><button class="rv-ghost" type="button" id="asknew">New chat</button><button class="rv-ib" type="button" id="askmin" title="Hide the answers" aria-label="Hide the answers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="askmsgs" aria-live="polite"></div></div>
+  <form id="askform"><input id="askq" type="text" autocomplete="off" aria-label="Ask Claude about this card"><button class="rv-ghost" type="button" id="askshow" hidden></button><button type="submit" id="asksend">Ask</button></form>
+ </div></div>
 </div>
 <div id="dock">
  <button class="rv-nav" type="button" id="fprev" title="Previous step ( ← )">← <span class="rv-hide-sm">Previous</span></button>
@@ -690,7 +693,7 @@ function md(t){const out=[];let list=null,tbl=null,code=null;
   close();const h=/^#{1,6}\s+(.*)$/.exec(l);if(h)out.push('<p><b>'+inl(h[1])+'</b></p>');else if(l.trim())out.push('<p>'+inl(l)+'</p>')}
  if(code!==null)out.push('<pre>'+esc(code)+'</pre>');close();return out.join('')}
 function cardCtx(s){return{card:s.label,title:s.title,findings:s.ids.map(id=>FI[id]),brief:s.b,options:s.opts,recommended:s.recn,decision:ent(s),screenshots:[LB,LA]}}
-function renderAsk(){const on=!!(HUB&&HUB.ask);$('ask').hidden=!on;if(!on)return;const s=STEPS[cur];
+function renderAsk(){const on=!!(HUB&&HUB.ask);$('ask').hidden=!on;body.classList.toggle('has-ask',on);if(!on)return;const s=STEPS[cur];
  $('askq').placeholder=s?'Ask Claude about '+s.label+'…':'Ask Claude…';
  const has=A.msgs.length||askCtl;$('askthread').hidden=!has||!A.open;$('askshow').hidden=!has||A.open;$('askshow').textContent='Answers ('+A.msgs.filter(m=>m.r!=='u').length+')';
  $('askmsgs').innerHTML=A.msgs.map(m=>m.r==='u'?'<div class="am u">'+(m.card?'<button type="button" data-card="'+esc(m.card)+'" title="Go to this card">'+esc(m.card)+'</button>':'')+esc(m.t)+'</div>':m.r==='e'?'<div class="am e">'+esc(m.t)+'</div>':'<div class="am a">'+md(m.t)+'</div>').join('')
