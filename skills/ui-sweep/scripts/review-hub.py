@@ -273,7 +273,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         root, extra = ask_dirs(r)
         args = CLAUDE + ['-p', '--output-format', 'stream-json', '--verbose', '--append-system-prompt',
                          ASK_PROMPT.format(dir=r['dir'], extra=''.join(f'\nYou may also read {x}.' for x in extra if x != r['dir'])),
-                         '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read', 'Grep', 'Glob']
+                         '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read', 'Grep', 'Glob', '--disallowedTools', 'mcp__*',
+                         '--strict-mcp-config', '--permission-mode', 'default', '--disable-slash-commands']
         for x in extra:
             args += ['--add-dir', x]
         if SESSION_RE.match(str(b.get('session') or '')):
