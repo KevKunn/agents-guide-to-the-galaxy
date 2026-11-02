@@ -6,7 +6,9 @@
 
 Each review is served under /r/<id>/ with the same decisions API as serve-report.py (report/review-decisions.json).
 Its Ask bar runs `claude -p` with Read, Grep and Glob only, in the git root of the review folder; --ask-dir adds
-folders it may read (the code under review). REVIEW_HUB_MODEL picks the model, REVIEW_HUB_CLAUDE the CLI."""
+folders it may read (the code under review). REVIEW_HUB_MODEL picks the model, REVIEW_HUB_CLAUDE the CLI.
+--session is the owner session's name as ListAgents prints it ("<name> [<ref>]"); Send to owner delivers a summary
+or the whole Ask chat there with SendMessage."""
 import argparse, datetime, http.server, json, mimetypes, os, queue, re, secrets, shutil, socket, subprocess, sys, threading, time, urllib.parse
 
 HOME = os.path.join(os.path.expanduser('~'), '.claude', 'review-hub')
@@ -22,6 +24,16 @@ The page lives in {dir}: review-meta.json lists the steps, review-decisions.json
 Each question comes with the card the reviewer is looking at, as JSON. Answer from the evidence and the code, which you can read but not change.
 Lead with the direct answer in one or two sentences, then the evidence: file paths with line numbers, counts you measured, what a screenshot shows. Say plainly what you could not check.
 Plain English, short paragraphs or bullet lists, no headings, and do not repeat or quote the question. You cannot record decisions: point the reviewer to Approve, Needs work and the comment box."""
+SEND_SUMMARY = """First call ListAgents. The owner session is {owner!r}: take the row with the same [ref] (its name may have changed since), else the row with the same name, and send to that row's name exactly as printed. Send the result of this chat to it: call SendMessage exactly once, with a message that
+- starts with the line: Review page "{title}" ({url}), {cards}: summary of the reviewer's Ask Claude chat.
+{note}- then has three short parts, at most 180 words in all: "Result:" the answer the chat reached; "How:" what was checked, with file paths, line numbers and counts; "Why:" the reasoning that supports the result.
+Plain text. Then reply with the word SENT."""
+SEND_CHAT = """First call ListAgents. The owner session is {owner!r}: take the row with the same [ref] (its name may have changed since), else the row with the same name, and send to that row's name exactly as printed. Call SendMessage exactly once, with message set to the text between <message> and </message> below, unchanged. Then reply with the word SENT.
+<message>
+{text}
+</message>"""
+SEND_TOOLS = ['--tools', 'ListAgents,SendMessage', '--allowedTools', 'ListAgents', 'SendMessage', '--disallowedTools', 'mcp__*', '--strict-mcp-config',
+              '--permission-mode', 'default', '--disable-slash-commands']
 
 
 def now():
@@ -214,7 +226,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(404, {'error': 'not found'})
         data = open(f, 'rb').read()
         if f.lower().endswith('.html'):
-            hub = json.dumps({'token': TOKEN, 'ask': bool(CLAUDE)})
+            hub = json.dumps({'token': TOKEN, 'ask': bool(CLAUDE), 'owner': r.get('session') or ''})
             data = data.replace(b'</head>', f'<script>window.REVIEW_HUB={hub};</script></head>'.encode(), 1)
         return self.send(200, data, mimetypes.guess_type(f)[0] or 'application/octet-stream')
 
@@ -224,13 +236,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = urllib.parse.unquote(self.path.split('?')[0])
         if not self.same_origin():
             return self.send(403, {'error': 'foreign origin'})
-        m = re.match(r'^/r/([^/]+)/api/ask$', path)
+        m = re.match(r'^/r/([^/]+)/api/(ask|send)$', path)
         if m:
             r = self.review(m.group(1))
             b = self.body()
             if not r or b is None or self.headers.get('X-Review-Token') != TOKEN:
                 return self.send(403, {'error': 'unknown review, invalid JSON or stale token'})
-            return self.ask(r, b)
+            return self.ask(r, b) if m.group(2) == 'ask' else self.send_owner(r, b)
         m = re.match(r'^/r/([^/]+)/api/decisions$', path)
         if m:
             r = self.review(m.group(1))
@@ -255,6 +267,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.send(404, {'error': 'not found'})
 
     do_POST = do_PUT
+
+    def send_owner(self, r, b):
+        owner = r.get('session')
+        if not owner or not CLAUDE:
+            return self.send(400, {'error': 'No owner session registered for this review.' if CLAUDE else 'Claude Code CLI not found.'})
+        msgs = [m for m in b.get('msgs') or [] if isinstance(m, dict) and m.get('r') in ('u', 'a')]
+        cards = ', '.join(dict.fromkeys(str(m['card']) for m in msgs if m.get('card'))) or 'no card'
+        note = str(b.get('note') or '').strip()[:2000]
+        title, url = r.get('title') or r['id'], f'http://{HOST}:{self.server.server_port}/r/{r["id"]}/{urllib.parse.quote(r["page"])}'
+        root, extra = ask_dirs(r)
+        if b.get('mode') == 'chat':
+            text = f'Review page "{title}" ({url}), {cards}: the reviewer\'s Ask Claude chat.' + (f'\nNote from the reviewer: {note}' if note else '') + ''.join(
+                f'\n\n[{m.get("card", "")}] Question: {m.get("t", "")}' if m['r'] == 'u' else f'\n\nAnswer: {m.get("t", "")}' for m in msgs)
+            args, prompt = CLAUDE + ['-p', '--output-format', 'stream-json', '--verbose', '--model', 'haiku'] + SEND_TOOLS, SEND_CHAT.format(owner=owner, text=text[:60000])
+        else:
+            if not SESSION_RE.match(str(b.get('session') or '')):
+                return self.send(400, {'error': 'There is no answered chat to summarise yet.'})
+            args = CLAUDE + ['-p', '--output-format', 'stream-json', '--verbose', '--resume', b['session']] + SEND_TOOLS + (['--model', MODEL] if MODEL else [])
+            prompt = SEND_SUMMARY.format(owner=owner, title=title, url=url, cards=cards, note=f'- then the line: Note from the reviewer: {note}\n' if note else '')
+        try:
+            out = subprocess.run(args, input=prompt.encode('utf-8'), capture_output=True, cwd=root, env=claude_env(), timeout=300,
+                                 creationflags=0x08000000 if os.name == 'nt' else 0).stdout.decode('utf-8', 'replace')
+        except (OSError, subprocess.SubprocessError) as e:
+            return self.send(500, {'error': f'Could not run Claude Code: {e}'})
+        sent, result, failed, ids = None, '', False, set()
+        for line in out.splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            for c in (e.get('message') or {}).get('content') or [] if e.get('type') in ('assistant', 'user') else []:
+                if not isinstance(c, dict):
+                    continue
+                if c.get('type') == 'tool_use' and c.get('name') == 'SendMessage':
+                    sent = (c.get('input') or {}).get('message')
+                    ids.add(c.get('id'))
+                elif c.get('type') == 'tool_result' and c.get('tool_use_id') in ids:
+                    cc = c.get('content')
+                    result = cc if isinstance(cc, str) else ' '.join(x.get('text', '') for x in cc or [] if isinstance(x, dict))
+                    try:
+                        failed = bool(c.get('is_error')) or json.loads(result).get('success') is False
+                    except (ValueError, AttributeError):
+                        failed = bool(c.get('is_error'))
+        if not sent or failed:
+            return self.send(502, {'error': result or 'SendMessage was not called.', 'message': sent})
+        return self.send(200, {'ok': True, 'to': owner, 'message': sent, 'result': result})
 
     def ask(self, r, b):
         q = str(b.get('question') or '').strip()[:4000]

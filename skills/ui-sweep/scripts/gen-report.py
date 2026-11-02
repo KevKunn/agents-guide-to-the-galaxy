@@ -395,6 +395,10 @@ body.has-ask #rmain{padding-bottom:96px!important}
 .am.a table{border-collapse:collapse;margin:0 0 8px;font-size:13.5px}.am.a td,.am.a th{border:1px solid var(--line2);padding:3px 8px;text-align:left;vertical-align:top}
 .am.p{color:var(--mut);font-size:13px}.am.p::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--acc);animation:askp 1s ease-in-out infinite alternate}
 @keyframes askp{from{opacity:.25}to{opacity:1}}
+.am.s{align-self:stretch;border:1px dashed var(--ok);background:var(--okbg);border-radius:10px;padding:8px 12px;font-size:14px}.am.s p{margin:0 0 6px}.am.s>:last-child{margin-bottom:0}.am-sh{font-size:12.5px;font-weight:600;color:var(--okfg);margin-bottom:4px}
+#askbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 16px 8px;border-bottom:1px solid var(--line)}
+#asknote{flex:1 1 260px;min-width:0;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);padding:7px 12px;font-size:14px}
+#askbox .rv-pri{border:0;border-radius:8px;background:var(--acc);color:var(--surface);padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer}#askbox button:disabled{opacity:.5;cursor:default}
 .am.e{align-self:flex-start;background:var(--highbg);color:var(--highfg);border-radius:10px;padding:7px 12px;font-size:14px}
 #askform{display:flex;align-items:center;gap:8px;padding:5px;background:var(--surface);border:1px solid var(--line2);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 #askform:focus-within{border-color:var(--acc)}
@@ -506,7 +510,7 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
  <nav id="rail" aria-label="Steps"><div class="rv-railh"><span class="rv-lbl">Steps</span><span class="rv-seg" id="rf"><button type="button" data-f="all">All</button><button type="button" data-f="undecided">Undecided</button><button type="button" data-f="q">Questions</button></span></div><div class="rv-rows" id="rows"></div></nav>
  <div id="rcol"><main id="rmain"></main>
 <div id="ask" hidden>
-  <div id="askthread" hidden><div class="ask-h"><span class="rv-lbl">Ask Claude</span><span class="mut" style="font-size:12.5px">reads the evidence and the code, changes nothing</span><span class="sp"></span><button class="rv-ghost" type="button" id="asknew">New chat</button><button class="rv-ib" type="button" id="askmin" title="Hide the answers" aria-label="Hide the answers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="askmsgs" aria-live="polite"></div></div>
+  <div id="askthread" hidden><div class="ask-h"><span class="rv-lbl">Ask Claude</span><span class="mut" style="font-size:12.5px">reads the evidence and the code, changes nothing</span><span class="sp"></span><button class="rv-ghost" type="button" id="askowner" hidden>Send to owner</button><button class="rv-ghost" type="button" id="asknew">New chat</button><button class="rv-ib" type="button" id="askmin" title="Hide the answers" aria-label="Hide the answers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="askbox" hidden><input id="asknote" type="text" autocomplete="off" placeholder="Note for the owner session (optional)" aria-label="Note for the owner session"><button class="rv-pri" type="button" id="asksum" title="Result, how it was checked and why">Send summary</button><button class="rv-ghost" type="button" id="askall">Send whole chat</button><button class="rv-ghost" type="button" id="askx">Cancel</button><span class="mut" id="askst" style="font-size:13px"></span></div><div id="askmsgs" aria-live="polite"></div></div>
   <form id="askform"><input id="askq" type="text" autocomplete="off" aria-label="Ask Claude about this card"><button class="rv-ghost" type="button" id="askshow" hidden></button><button type="submit" id="asksend">Ask</button></form>
  </div></div>
 </div>
@@ -696,8 +700,9 @@ function cardCtx(s){return{card:s.label,title:s.title,findings:s.ids.map(id=>FI[
 function renderAsk(){const on=!!(HUB&&HUB.ask);$('ask').hidden=!on;body.classList.toggle('has-ask',on);if(!on)return;const s=STEPS[cur];
  $('askq').placeholder=s?'Ask Claude about '+s.label+'…':'Ask Claude…';
  const has=A.msgs.length||askCtl;$('askthread').hidden=!has||!A.open;$('askshow').hidden=!has||A.open;$('askshow').textContent='Answers ('+A.msgs.filter(m=>m.r!=='u').length+')';
- $('askmsgs').innerHTML=A.msgs.map(m=>m.r==='u'?'<div class="am u">'+(m.card?'<button type="button" data-card="'+esc(m.card)+'" title="Go to this card">'+esc(m.card)+'</button>':'')+esc(m.t)+'</div>':m.r==='e'?'<div class="am e">'+esc(m.t)+'</div>':'<div class="am a">'+md(m.t)+'</div>').join('')
+ $('askmsgs').innerHTML=A.msgs.map(m=>m.r==='u'?'<div class="am u">'+(m.card?'<button type="button" data-card="'+esc(m.card)+'" title="Go to this card">'+esc(m.card)+'</button>':'')+esc(m.t)+'</div>':m.r==='e'?'<div class="am e">'+esc(m.t)+'</div>':m.r==='s'?'<div class="am s"><div class="am-sh">Sent to '+esc(m.to)+(m.mode==='chat'?' (whole chat)':' (summary)')+'</div>'+md(m.t)+'</div>':'<div class="am a">'+md(m.t)+'</div>').join('')
   +(askCtl?'<div class="am p">'+esc(askProg||'Thinking…')+'</div>':'');
+ const ow=$('askowner');ow.hidden=!(HUB.owner&&A.msgs.some(m=>m.r==='a'));ow.title='Send to '+(HUB.owner||'');
  const b=$('asksend');b.textContent=askCtl?'Stop':'Ask';b.classList.toggle('stop',!!askCtl);const ms=$('askmsgs');ms.scrollTop=ms.scrollHeight}
 async function ask(){if(askCtl){askCtl.abort();return}const q=$('askq').value.trim(),s=STEPS[cur];if(!q||!s)return;
  const same=A.session&&A.last===s.label;A.msgs.push({r:'u',t:q,card:s.label});A.open=true;$('askq').value='';askProg='';askCtl=new AbortController();saveAsk();renderAsk();let got=false;
@@ -713,6 +718,16 @@ async function ask(){if(askCtl){askCtl.abort();return}const q=$('askq').value.tr
   if(!got)A.msgs.push({r:'e',t:'No answer came back.'})}
  catch(e){A.msgs.push({r:'e',t:e.name==='AbortError'?'Stopped.':'Could not ask: '+e.message})}
  askCtl=null;saveAsk();renderAsk()}
+async function sendOwner(mode){const st=$('askst'),bs=[$('asksum'),$('askall')];bs.forEach(x=>x.disabled=true);st.textContent='Sending to '+HUB.owner+'…';
+ try{const r=await fetch('api/send',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':HUB.token},
+   body:JSON.stringify({mode,session:A.session,note:$('asknote').value,msgs:A.msgs.filter(m=>m.r==='u'||m.r==='a')})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(r.status===403?'the hub was restarted, reload the page':j.error||'HTTP '+r.status);
+  A.msgs.push({r:'s',t:j.message,to:j.to,mode});$('asknote').value='';$('askbox').hidden=true;saveAsk();renderAsk()}
+ catch(e){st.textContent='Not sent: '+e.message}bs.forEach(x=>x.disabled=false)}
+$('askowner').onclick=()=>{const bx=$('askbox');bx.hidden=!bx.hidden;$('askst').textContent='';if(!bx.hidden)$('asknote').focus()};
+$('askx').onclick=()=>{$('askbox').hidden=true};
+$('asksum').onclick=()=>sendOwner('summary');$('askall').onclick=()=>sendOwner('chat');
+$('asknote').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sendOwner('summary')}};
 $('askform').onsubmit=e=>{e.preventDefault();ask()};
 $('asknew').onclick=()=>{if(askCtl)askCtl.abort();A={session:null,msgs:[],open:true,last:null};saveAsk();renderAsk();$('askq').focus()};
 $('askmin').onclick=()=>{A.open=false;saveAsk();renderAsk()};
