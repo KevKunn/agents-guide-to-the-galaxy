@@ -74,6 +74,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(400, {'error': 'decisions missing'})
         with LOCK:
             doc = read()
+            if doc.get('key') and body.get('key') != doc['key']:
+                return self._json(409, {'stale': True, 'key': doc['key'], 'round': doc.get('round')})
             cur = doc.get('decisions') or {}
             changed = 0
             for k, v in incoming.items():
@@ -81,7 +83,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     cur[k] = v
                     changed += 1
             if changed or not os.path.exists(FILE):
-                doc = {'report': body.get('report') or doc.get('report', ''), 'saved': datetime.datetime.now().astimezone().isoformat(timespec='seconds'), 'decisions': cur}
+                doc.update(report=body.get('report') or doc.get('report', ''), saved=datetime.datetime.now().astimezone().isoformat(timespec='seconds'), decisions=cur)
+                doc.setdefault('key', body.get('key'))
                 write(doc)
                 self.log_message('saved %d changed of %d decisions', changed, len(cur))
             return self._json(200, doc)

@@ -218,6 +218,8 @@ def merge_decisions(path, body):
     if not isinstance(incoming, dict):
         return None
     doc = jload(path, {})
+    if doc.get('key') and body.get('key') != doc['key']:
+        return {'stale': True, 'key': doc['key'], 'round': doc.get('round')}
     cur = doc.get('decisions') or {}
     changed = 0
     for k, v in incoming.items():
@@ -225,7 +227,8 @@ def merge_decisions(path, body):
             cur[k] = v
             changed += 1
     if changed or not os.path.exists(path):
-        doc = {'report': body.get('report') or doc.get('report', ''), 'saved': now(), 'decisions': cur}
+        doc.update(report=body.get('report') or doc.get('report', ''), saved=now(), decisions=cur)
+        doc.setdefault('key', body.get('key'))
         jsave(path, doc)
     return doc
 
@@ -312,7 +315,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(400, {'error': 'unknown review or invalid JSON'})
             with LOCK:
                 doc = merge_decisions(os.path.join(r['dir'], 'review-decisions.json'), b)
-            return self.send(200, doc) if doc is not None else self.send(400, {'error': 'decisions missing'})
+            if doc is None:
+                return self.send(400, {'error': 'decisions missing'})
+            return self.send(409 if doc.get('stale') else 200, doc)
         m = re.match(r'^/api/reviews/([^/]+)$', path)
         if m:
             b = self.body() or {}

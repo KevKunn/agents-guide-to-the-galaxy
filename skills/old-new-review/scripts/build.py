@@ -1,7 +1,10 @@
-"""Usage: python build.py <spec.json> [--contact]
+"""Usage: python build.py <spec.json> [--contact | --next-round]
 Crops and marks the old/new shots named in the spec, writes a ui-sweep style work dir and renders the review page.
---contact also writes contact-<n>.png sheets of every crop for checking the boxes."""
-import json, os, shutil, subprocess, sys
+--contact also writes contact-<n>.png sheets of every crop for checking the boxes.
+--next-round archives the spec and the round's decisions as <spec>.r<N>.json and <spec>.r<N>.decisions.json, keeps the
+cards without a final decision, clears their reply and decision, raises round and starts an empty decisions file; it does
+not build. Decisions are stored per round, so a page left open from an earlier round cannot save into the current one."""
+import datetime, json, os, shutil, subprocess, sys
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +17,9 @@ SHOTS = os.path.normpath(os.path.join(BASE, spec.get('shotsDir', '.')))
 WORK = os.path.normpath(os.path.join(BASE, spec.get('workDir', f'review-{RID}')))
 OUT = os.path.join(WORK, 'report', f'{RID}-review.html')
 DECISIONS = os.path.join(WORK, 'report', 'review-decisions.json')
+QUEUE = os.path.join(WORK, 'report', 'review-queue.json')
+ROUND = int(spec.get('round') or 1)
+KEY = spec.get('decisionsKey') or (f'old-new-review-{RID}-v1' if ROUND == 1 else f'old-new-review-{RID}-r{ROUND}')
 SEVERITY = {'BLOCKER': 'high', 'MAJOR': 'high', 'MINOR': 'medium', 'COSMETIC': 'low'}
 
 
@@ -29,13 +35,59 @@ def shot(side, dest):
     im.save(dest, optimize=True)
 
 
-kept = open(DECISIONS, encoding='utf-8').read() if os.path.exists(DECISIONS) else None
+def save(path, data):
+    json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+
+def fresh(key, rnd):
+    return {'report': spec['title'], 'key': key, 'round': rnd, 'saved': datetime.datetime.now().astimezone().isoformat(timespec='seconds'), 'decisions': {}}
+
+
+doc = json.load(open(DECISIONS, encoding='utf-8')) if os.path.exists(DECISIONS) else None
+if doc and doc.get('key') not in (None, KEY):
+    sys.exit(f'{DECISIONS} belongs to {doc["key"]}, the spec is round {ROUND} ({KEY}). Run --next-round, or move the file away.')
+
+if '--next-round' in sys.argv:
+    stem = os.path.splitext(SPEC)[0]
+    arch, darch = f'{stem}.r{ROUND}.json', f'{stem}.r{ROUND}.decisions.json'
+    if os.path.exists(arch) or os.path.exists(darch):
+        sys.exit(f'{arch} or {darch} exists already: round {ROUND} was archived before.')
+    dec = (doc or {}).get('decisions') or {}
+    shutil.copyfile(SPEC, arch)
+    save(darch, doc or fresh(KEY, ROUND))
+    carried, dropped = [], []
+    for r in spec['rows']:
+        d = dec.get(r['id']) or {}
+        if d.get('decision') == 'approved' or r.get('status') not in (None, 'partly', 'decision', 'open'):
+            why = 'approved' + (f' (option {d["option"]})' if d.get('option') else '') + (', with comment' if (d.get('comment') or '').strip() else '') \
+                if d.get('decision') == 'approved' else f'status {r["status"]}'
+            dropped.append(f'{r["id"]}: {why}')
+            continue
+        r.pop('reply', None)
+        r.pop('decision', None)
+        carried.append(r)
+        note = (d.get('comment') or '').strip()
+        print(f'carried {r["id"]}: ' + ('needs work' if d.get('decision') == 'rework' else 'comment' if note else 'undecided') + (f' ({note[:100]})' if note else ''))
+    for line in dropped:
+        print('dropped', line)
+    spec['rows'], spec['round'] = carried, ROUND + 1
+    spec.pop('decisionsKey', None)
+    save(SPEC, spec)
+    save(DECISIONS, fresh(f'old-new-review-{RID}-r{ROUND + 1}', ROUND + 1))
+    print(f'Round {ROUND + 1}: {len(carried)} cards carried, {len(dropped)} dropped; archived {os.path.basename(arch)} and {os.path.basename(darch)}.')
+    print('Rewrite the carried cards to the current state, re-shoot them, then build.')
+    sys.exit(0)
+
+queue = open(QUEUE, encoding='utf-8').read() if os.path.exists(QUEUE) else None
 shutil.rmtree(WORK, ignore_errors=True)
 fdir = os.path.join(WORK, 'findings', RID.upper())
 os.makedirs(fdir)
 os.makedirs(os.path.dirname(OUT))
-if kept:
-    open(DECISIONS, 'w', encoding='utf-8').write(kept)
+if doc:
+    doc.update(key=KEY, round=ROUND)
+save(DECISIONS, doc or fresh(KEY, ROUND))
+if queue:
+    open(QUEUE, 'w', encoding='utf-8').write(queue)
 status, briefs = {}, {'findings': {}}
 for r in spec['rows']:
     fid = r['id']
@@ -56,10 +108,11 @@ for r in spec['rows']:
     briefs['findings'][fid] = {'issue': r['issue'], 'options': r['options'], 'rec': r['rec'], 'recOption': r['recOption'],
                                'effort': r.get('effort'), 'reply': r.get('reply'), 'open': bool(r.get('open'))}
 status['_notes'] = spec.get('notes', [])
-cfg = {'title': spec['title'], 'subtitle': spec.get('subtitle', ''), 'locale': 'en', 'eyebrow': spec.get('eyebrow', 'Old vs new review'),
+cfg = {'title': spec['title'], 'subtitle': spec.get('subtitle', ''), 'locale': 'en', 'round': ROUND,
+       'eyebrow': spec.get('eyebrow', 'Old vs new review') + (f' · Round {ROUND}' if ROUND > 1 else ''),
        'pageTitle': spec.get('pageTitle', f'{RID} Review'), 'beforeLabel': spec.get('oldLabel', 'Old app'), 'afterLabel': spec.get('newLabel', 'New app'),
        'checks': spec.get('items', []), 'areas': {RID.upper(): spec['title']},
-       'decisionsKey': f'old-new-review-{RID}-v1', 'viewports': [{'width': 1920, 'height': 1080}], 'coverage': False}
+       'decisionsKey': KEY, 'viewports': [{'width': 1920, 'height': 1080}], 'coverage': False}
 for name, data in (('sweep.config.json', cfg), ('status.json', status), ('briefs.json', briefs)):
     json.dump(data, open(os.path.join(WORK, name), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 subprocess.run([sys.executable, GEN, WORK, OUT], check=True, stdout=subprocess.DEVNULL)

@@ -183,7 +183,7 @@ for j in findings:
 
 DATA = {'title': TITLE, 'key': KEY, 'findings': data_findings, 'groups': data_groups, 'briefs': data_briefs,
         'statusOrder': [s for s in STATUS_ORDER if stc[s]], 'statusShort': STATUS_SHORT,
-        'lb': LBL_B, 'la': LBL_A, 'custom': 'afterLabel' in cfg}
+        'lb': LBL_B, 'la': LBL_A, 'custom': 'afterLabel' in cfg, 'round': cfg.get('round')}
 
 L = []
 w = L.append
@@ -574,13 +574,14 @@ let cur=0,railF='all',hist=[],toastT=null,lsF='all',ldF='all';
 
 const API='api/decisions',HTTP=location.protocol.startsWith('http');
 let sync={mode:HTTP?'connecting':'offline',at:null},pushT=null,pushing=false,again=false;
-function persist(){store.set(KEY,D);if(sync.mode!=='offline'){clearTimeout(pushT);pushT=setTimeout(push,300)}renderSync()}
+function persist(){store.set(KEY,D);if(sync.mode!=='offline'&&sync.mode!=='stale'){clearTimeout(pushT);pushT=setTimeout(push,300)}renderSync()}
 async function push(){if(pushing){again=true;return}pushing=true;if(sync.mode!=='error')sync.mode='saving';renderSync();
- try{const r=await fetch(API,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({report:TITLE,decisions:D})});if(!r.ok)throw new Error('HTTP '+r.status);
+ try{const r=await fetch(API,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({report:TITLE,key:KEY,decisions:D})});if(r.status===409){sync.mode='stale';pushing=false;renderSync();return}if(!r.ok)throw new Error('HTTP '+r.status);
   const j=await r.json();if(merge(j.decisions)){store.set(KEY,D);safeRender()}sync={mode:'saved',at:new Date()}}
  catch(e){sync.mode='error';clearTimeout(pushT);pushT=setTimeout(push,5000)}
  pushing=false;renderSync();if(again){again=false;push()}}
-async function pull(){if(!HTTP||pushing)return;try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),srv=j.decisions||{};
+async function pull(){if(!HTTP||pushing||sync.mode==='stale')return;try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json(),srv=j.decisions||{};
+ if(j.key&&j.key!==KEY){sync.mode='stale';renderSync();return}
  if(merge(srv)){store.set(KEY,D);safeRender()}const ahead=Object.keys(D).some(k=>!srv[k]||String(D[k].at||'')>String(srv[k].at||''));
  if(sync.mode==='connecting')sync={mode:'saved',at:j.saved?new Date(j.saved):null};if(ahead)push();else renderSync()}
  catch(e){if(sync.mode==='connecting')sync.mode='offline';renderSync()}}
@@ -591,6 +592,7 @@ function renderSync(){const e=$('sync'),m=sync.mode;let cls='',txt,tip;
  if(m==='saved'){cls='ok';txt='Saved'+(sync.at?' · '+ago(sync.at):'');tip='Every change is written to report/review-decisions.json'}
  else if(m==='saving'){txt='Saving…';tip='Writing to report/review-decisions.json'}
  else if(m==='connecting'){txt='Connecting…';tip='Looking for serve-report.py'}
+ else if(m==='stale'){cls='warn';txt='Earlier round, not saved';tip='The review has moved on to a new round, so clicks on this page are not saved. Reload to get the current round.'}
  else if(m==='error'){cls='warn';txt='Not saved, retrying';tip='The review server did not answer; changes are kept in this browser and sent again'}
  else{cls='warn';txt='Only in this browser';tip='Opened without serve-report.py: decisions stay in this browser. Use Export to keep them.'}
  e.className='rv-pill '+cls;e.title=tip;e.innerHTML=(cls==='ok'?CHECK.replace(/17/g,'15'):cls==='warn'?INFO.replace(/17/g,'15'):'')+'<span class="rv-hide-md">'+esc(txt)+'</span>'}
@@ -614,7 +616,7 @@ function focusComment(){const t=$('rcomment');if(t){t.focus();t.scrollIntoView({
 
 function counts(){const c={approved:0,rework:0,commented:0,undecided:0};STEPS.forEach(s=>c[skind(s)]++);return c}
 function renderTop(){const c=counts(),n=STEPS.length,dn=n-c.undecided;
- $('ttitle').textContent=TITLE;$('tsub').textContent=(P.mode==='review'&&n?'Step '+(cur+1)+' of '+n+' · ':n+' steps · ')+dn+' decided';
+ $('ttitle').textContent=TITLE;$('tsub').textContent=(DATA.round>1?'Round '+DATA.round+' · ':'')+(P.mode==='review'&&n?'Step '+(cur+1)+' of '+n+' · ':n+' steps · ')+dn+' decided';
  const pc=x=>(n?100*x/n:0)+'%';$('pap').style.width=pc(c.approved);$('prw').style.width=pc(c.rework);$('pcm').style.width=pc(c.commented);
  body.classList.toggle('m-review',P.mode==='review');body.classList.toggle('m-list',P.mode==='list');body.classList.toggle('compact',!!P.compact);body.classList.toggle('rail-open',!!P.rail&&P.mode==='review');
  $('mrev').setAttribute('aria-pressed',P.mode==='review');$('mlist').setAttribute('aria-pressed',P.mode==='list');

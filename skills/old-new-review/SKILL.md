@@ -19,6 +19,15 @@ Files: `scripts/build.py` (spec → cropped, marked images → page), the page i
 6. **Hand it over in the browser pane**, not only as a file: the desktop app's file viewer shows the page but does not run its buttons. The page is `<workDir>/report/<id>-review.html`; register it with the review hub, `python ~/.claude/skills/ui-sweep/scripts/review-hub.py register <workDir> --project <repo or project> --session "<this session's name and [ref], as the first line of ListAgents prints them>"` (starts the hub if needed, prints both URLs; rebuilds need no re-register), and open the printed review URL in the browser pane (`preview_start` with `url`); the user sees every pending review at `http://127.0.0.1:42042/`. Its Ask bar (Q) answers questions on a card with read-only Claude; "Send to reviewer" delivers a summary or the whole chat to that session (the reviewer session) as a cross-session message, at once or collected in a queue and sent as one numbered message: treat each topic like a user comment on that card, and ask the user in your own chat before acting on anything that needs their go. SendUserFile it as well for reference. Say in one line: use the browser pane, one card per step, Approve = take the recommended option (or pick another option card first), Needs work + comment = something else; every click is saved, nothing to export.
 7. **Record the decisions** from `<workDir>/report/review-decisions.json` (build.py keeps it across rebuilds; a pasted export works too): write each into the spec row's `decision` (and `reply` for a comment you answered) and rebuild so the page shows them. A comment with a condition ("fix if X, else accept") is a question to answer from evidence first: check X, then record the decision that follows, and tell the user what you found.
 
+## Rounds
+
+The review runs in rounds, and you switch them, not the user. The spec's `round` (default 1) shows as "Round N" on the page, and each round has its own decisions key and file, so a tab left open from the round before cannot save into the new one (it shows "Earlier round, not saved").
+
+1. Record the round's decisions (step 7).
+2. Run `python ~/.claude/skills/old-new-review/scripts/build.py <spec.json> --next-round`. It archives the spec and the decisions as `<spec>.r<N>.json` and `<spec>.r<N>.decisions.json`, and keeps only the cards with no final decision: needs work, comment only, undecided, status `partly`, `decision` or `open`. It clears their `reply` and `decision`, raises `round`, starts an empty decisions file and prints what it carried and dropped. It does not build.
+3. Rewrite the carried cards to the current state, with the old comments answered in the text, then re-shoot them on the current build and rebuild (steps 3–5).
+4. Tell the user in one line: "Round N+1: X cards".
+
 ## Rules
 
 - Same role, same page, same data on both sides; if a shot from another role or page is the best evidence, say so in the caption.
