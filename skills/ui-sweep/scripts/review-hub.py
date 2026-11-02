@@ -1,17 +1,27 @@
 """One local page for every review page (ui-sweep, old-new-review): http://127.0.0.1:42042/
 
-  python review-hub.py register <report_dir> [--page X.html] [--title T] [--project P] [--session S]
+  python review-hub.py register <report_dir> [--page X.html] [--title T] [--project P] [--session S] [--ask-dir D ...]
         adds or updates the review and starts the hub if it is not running; prints the hub and review URLs
   python review-hub.py list | remove <id> | start | serve [--port 42042]
 
-Each review is served under /r/<id>/ with the same decisions API as serve-report.py (report/review-decisions.json)."""
-import argparse, datetime, http.server, json, mimetypes, os, re, socket, subprocess, sys, threading, time, urllib.parse
+Each review is served under /r/<id>/ with the same decisions API as serve-report.py (report/review-decisions.json).
+Its Ask bar runs `claude -p` with Read, Grep and Glob only, in the git root of the review folder; --ask-dir adds
+folders it may read (the code under review). REVIEW_HUB_MODEL picks the model, REVIEW_HUB_CLAUDE the CLI."""
+import argparse, datetime, http.server, json, mimetypes, os, queue, re, secrets, shutil, socket, subprocess, sys, threading, time, urllib.parse
 
 HOME = os.path.join(os.path.expanduser('~'), '.claude', 'review-hub')
 REG = os.path.join(HOME, 'registry.json')
 PORT = int(os.environ.get('REVIEW_HUB_PORT', '42042'))
 HOST = '127.0.0.1'
 LOCK = threading.Lock()
+TOKEN = secrets.token_hex(16)
+MODEL = os.environ.get('REVIEW_HUB_MODEL', '')
+SESSION_RE = re.compile(r'^[0-9a-fA-F-]{36}$')
+ASK_PROMPT = """You answer questions from the person deciding the cards of a review page (old vs new app, or a UI sweep).
+The page lives in {dir}: review-meta.json lists the steps, review-decisions.json holds the decisions so far, and the spec, briefs and screenshots it was built from are in that folder or the folders above it.{extra}
+Each question comes with the card the reviewer is looking at, as JSON. Answer from the evidence and the code, which you can read but not change.
+Lead with the direct answer in one or two sentences, then the evidence: file paths with line numbers, counts you measured, what a screenshot shows. Say plainly what you could not check.
+Plain English, short paragraphs or bullet lists, no headings, and do not repeat or quote the question. You cannot record decisions: point the reviewer to Approve, Needs work and the comment box."""
 
 
 def now():
@@ -64,6 +74,47 @@ def start(port=PORT):
             return True
         time.sleep(0.1)
     return False
+
+
+def find_claude():
+    c = os.environ.get('REVIEW_HUB_CLAUDE') or shutil.which('claude') or next(
+        (p for p in (os.path.join(os.path.expanduser('~'), '.local', 'bin', n) for n in ('claude.exe', 'claude')) if os.path.isfile(p)), None)
+    if not c:
+        return None
+    if c.lower().endswith(('.cmd', '.bat', '.ps1')):
+        cli, node = os.path.join(os.path.dirname(c), 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js'), shutil.which('node')
+        return [node, cli] if node and os.path.isfile(cli) else None
+    return [shutil.which('node') or 'node', c] if c.lower().endswith(('.js', '.mjs')) else [c]
+
+
+CLAUDE = find_claude()
+
+
+def claude_env():
+    return {k: v for k, v in os.environ.items() if not re.match(r'^CLAUDE_?CODE_(SESSION|ENTRYPOINT|CHILD|MESSAGING|HOST|SDK)|^CLAUDECODE$', k)}
+
+
+def inside(p, root):
+    try:
+        return os.path.commonpath([os.path.normcase(p), os.path.normcase(root)]) == os.path.normcase(root)
+    except ValueError:
+        return False
+
+
+def ask_dirs(r):
+    d = r['dir']
+    try:
+        top = subprocess.run(['git', '-C', d, 'rev-parse', '--show-toplevel'], capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        top = ''
+    root = os.path.normpath(top or d)
+    return root, [os.path.normpath(x) for x in [d, *r.get('askDirs', [])] if not inside(os.path.normpath(x), root)]
+
+
+def describe(name, inp, root):
+    rel = lambda p: os.path.relpath(p, root) if p and inside(os.path.normpath(p), root) else p
+    return {'Read': f'Reading {rel(inp.get("file_path", ""))}', 'Grep': f'Searching for "{inp.get("pattern", "")}"',
+            'Glob': f'Listing {inp.get("pattern", "")}'}.get(name, name)
 
 
 def summary(r):
@@ -161,7 +212,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         f = os.path.realpath(os.path.join(root, rest.lstrip('/')))
         if os.path.commonpath([root, f]) != root or not os.path.isfile(f):
             return self.send(404, {'error': 'not found'})
-        return self.send(200, open(f, 'rb').read(), mimetypes.guess_type(f)[0] or 'application/octet-stream')
+        data = open(f, 'rb').read()
+        if f.lower().endswith('.html'):
+            hub = json.dumps({'token': TOKEN, 'ask': bool(CLAUDE)})
+            data = data.replace(b'</head>', f'<script>window.REVIEW_HUB={hub};</script></head>'.encode(), 1)
+        return self.send(200, data, mimetypes.guess_type(f)[0] or 'application/octet-stream')
 
     do_HEAD = do_GET
 
@@ -169,6 +224,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         path = urllib.parse.unquote(self.path.split('?')[0])
         if not self.same_origin():
             return self.send(403, {'error': 'foreign origin'})
+        m = re.match(r'^/r/([^/]+)/api/ask$', path)
+        if m:
+            r = self.review(m.group(1))
+            b = self.body()
+            if not r or b is None or self.headers.get('X-Review-Token') != TOKEN:
+                return self.send(403, {'error': 'unknown review, invalid JSON or stale token'})
+            return self.ask(r, b)
         m = re.match(r'^/r/([^/]+)/api/decisions$', path)
         if m:
             r = self.review(m.group(1))
@@ -193,6 +255,79 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.send(404, {'error': 'not found'})
 
     do_POST = do_PUT
+
+    def ask(self, r, b):
+        q = str(b.get('question') or '').strip()[:4000]
+        if not q:
+            return self.send(400, {'error': 'question missing'})
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+
+        def ev(name, data):
+            self.wfile.write(f'event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n'.encode())
+            self.wfile.flush()
+        if not CLAUDE:
+            return ev('failure', {'message': 'Claude Code CLI not found. Set REVIEW_HUB_CLAUDE and restart the hub.'})
+        root, extra = ask_dirs(r)
+        args = CLAUDE + ['-p', '--output-format', 'stream-json', '--verbose', '--append-system-prompt',
+                         ASK_PROMPT.format(dir=r['dir'], extra=''.join(f'\nYou may also read {x}.' for x in extra if x != r['dir'])),
+                         '--tools', 'Read,Grep,Glob', '--allowedTools', 'Read', 'Grep', 'Glob']
+        for x in extra:
+            args += ['--add-dir', x]
+        if SESSION_RE.match(str(b.get('session') or '')):
+            args += ['--resume', b['session']]
+        if MODEL:
+            args += ['--model', MODEL]
+        card = b.get('card')
+        prompt = (f'Card on screen:\n```json\n{json.dumps(card, ensure_ascii=False)[:30000]}\n```\n\n' if card else
+                  f'Still on card {str(b.get("cardId"))[:40]}.\n\n' if b.get('cardId') else '') + f'Question: {q}'
+        try:
+            child = subprocess.Popen(args, cwd=root, env=claude_env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     creationflags=0x08000000 if os.name == 'nt' else 0)
+        except OSError as e:
+            return ev('failure', {'message': f'Could not start Claude Code: {e}'})
+        lines, err = queue.Queue(), []
+        threading.Thread(target=lambda: [lines.put(x) for x in child.stdout] + [lines.put(None)], daemon=True).start()
+        threading.Thread(target=lambda: err.append(child.stderr.read().decode('utf-8', 'replace')[-2000:]), daemon=True).start()
+        done = False
+        try:
+            child.stdin.write(prompt.encode('utf-8'))
+            child.stdin.close()
+            ev('start', {})
+            while True:
+                try:
+                    line = lines.get(timeout=5)
+                except queue.Empty:
+                    self.wfile.write(b': ping\n\n')
+                    self.wfile.flush()
+                    continue
+                if line is None:
+                    break
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if e.get('type') == 'assistant':
+                    for c in (e.get('message') or {}).get('content') or []:
+                        if c.get('type') == 'tool_use':
+                            ev('progress', {'text': describe(c.get('name'), c.get('input') or {}, root)})
+                elif e.get('type') == 'result':
+                    done = True
+                    if e.get('is_error'):
+                        ev('failure', {'message': str(e.get('result') or e.get('subtype') or 'Claude Code reported an error')})
+                    else:
+                        ev('answer', {'text': e.get('result') or '', 'session': e.get('session_id')})
+            child.wait(30)
+            if not done:
+                time.sleep(0.2)
+                ev('failure', {'message': (err[0].strip() if err else '') or f'claude exited with code {child.returncode}'})
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        finally:
+            if child.poll() is None:
+                child.kill()
 
     def do_DELETE(self):
         m = re.match(r'^/api/reviews/([^/]+)$', urllib.parse.unquote(self.path.split('?')[0]))
@@ -228,6 +363,8 @@ def register(a):
             r = {'id': rid, 'dir': d, 'page': page, 'registered': now()}
             reg['reviews'].append(r)
         r.update({k: v for k, v in (('title', a.title or meta.get('title')), ('project', a.project), ('session', a.session)) if v})
+        if a.ask_dir:
+            r['askDirs'] = [os.path.abspath(x) for x in a.ask_dir]
         r['updated'] = now()
         r['archived'] = False
         jsave(REG, reg)
@@ -243,6 +380,7 @@ def main():
     p.add_argument('dir')
     for o in ('--page', '--title', '--project', '--session', '--id'):
         p.add_argument(o)
+    p.add_argument('--ask-dir', action='append', default=[])
     p.add_argument('--no-start', action='store_true')
     p.add_argument('--port', type=int, default=PORT)
     sub.add_parser('list')

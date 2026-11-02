@@ -304,7 +304,7 @@ code{font:12.5px/1.4 "JetBrains Mono",ui-monospace,Consolas,monospace;background
 .mut{color:var(--mut)}.sp{flex:1}
 #app{display:flex;flex-direction:column;min-height:100vh}
 body.m-review{overflow:hidden}body.m-review #app{height:100vh}
-body.m-list #review,body.m-list #dock,body.m-review #list{display:none}
+body.m-list #review,body.m-list #dock,body.m-list #ask,body.m-review #list{display:none}
 a.rv-ib{color:inherit;text-decoration:none}
 .rv-top{position:sticky;top:0;z-index:8;flex:none;display:flex;align-items:center;gap:10px 16px;padding:10px 16px;background:var(--bar);border-bottom:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .rv-ib{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:8px;cursor:pointer;padding:0}
@@ -380,6 +380,25 @@ body.rail-open #rail{display:block}
 .rv-ta{margin-top:8px;width:100%;min-height:84px;resize:vertical;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.55;padding:10px 12px}
 .rv-ta::placeholder{color:var(--mut)}.rv-ta:focus{outline:2px solid var(--acc);outline-offset:-1px}
 #dock{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);border-top:1px solid var(--line)}
+#ask{flex:none;background:var(--bar);border-top:1px solid var(--line)}
+#askthread{display:flex;flex-direction:column;max-height:min(46vh,520px)}
+.ask-h{display:flex;align-items:center;gap:10px;padding:8px 16px 2px}.ask-h .rv-ib{width:30px;height:30px}
+#askmsgs{overflow-y:auto;padding:6px 16px 10px;display:flex;flex-direction:column;gap:10px}
+.am{font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
+.am.u{align-self:flex-end;max-width:min(760px,88%);background:var(--accbg);border-radius:12px 12px 4px 12px;padding:7px 12px}
+.am.u button{border:0;background:var(--idbg);color:var(--idfg);border-radius:5px;padding:0 6px;margin-right:6px;font:600 11.5px/1.7 "JetBrains Mono",Consolas,monospace;cursor:pointer}
+.am.a{align-self:flex-start;max-width:min(980px,96%);background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:10px 14px}
+.am.a p{margin:0 0 8px}.am.a>:last-child{margin-bottom:0}.am.a ul,.am.a ol{margin:0 0 8px;padding-left:22px}.am.a li{margin:2px 0}
+.am.a pre{margin:0 0 8px;padding:8px 10px;background:var(--soft);border-radius:6px;overflow-x:auto;font:12.5px/1.45 "JetBrains Mono",Consolas,monospace;white-space:pre}
+.am.a table{border-collapse:collapse;margin:0 0 8px;font-size:13.5px}.am.a td,.am.a th{border:1px solid var(--line2);padding:3px 8px;text-align:left;vertical-align:top}
+.am.p{color:var(--mut);font-size:13px}.am.p::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--acc);animation:askp 1s ease-in-out infinite alternate}
+@keyframes askp{from{opacity:.25}to{opacity:1}}
+.am.e{align-self:flex-start;background:var(--highbg);color:var(--highfg);border-radius:10px;padding:7px 12px;font-size:14px}
+#askform{display:flex;align-items:center;gap:8px;padding:8px 16px}
+#askq{flex:1;min-width:0;border:1px solid var(--line2);border-radius:999px;background:var(--surface);color:var(--ink);padding:8px 16px;font-size:14.5px}
+#askq:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#asksend{flex:none;border:0;border-radius:999px;background:var(--acc);color:var(--surface);padding:8px 18px;font-size:14px;font-weight:600;cursor:pointer}
+#asksend.stop{background:var(--soft);color:var(--ink)}#askshow{border-radius:999px}
 .rv-nav{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
 .rv-nav:hover:not(:disabled){background:var(--soft)}.rv-nav:disabled{opacity:.4;cursor:default}
 .rv-auto{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;padding:0 4px;white-space:nowrap}.rv-auto input{width:16px;height:16px;accent-color:var(--acc)}
@@ -421,7 +440,7 @@ body.compact .rv-h1{font-size:21px;margin-top:8px}
 body.compact .rv-issue{font-size:15px;line-height:1.55}
 body.compact .rv-opt{padding:8px 12px;font-size:14px}
 body.compact .rv-ta{min-height:52px;font-size:14px;padding:8px 10px}
-body.compact #dock{padding:7px 12px}body.compact .rv-nav{padding:7px 12px}body.compact .rv-dec{padding:7px 16px}
+body.compact #dock{padding:7px 12px}body.compact #askform{padding:6px 12px}body.compact .rv-nav{padding:7px 12px}body.compact .rv-dec{padding:7px 16px}
 body.compact .rv-area{display:none}
 body.m-list .rv-dens{display:none}
 #list{width:100%;max-width:1280px;margin:0 auto;padding:8px 24px 64px}
@@ -484,6 +503,10 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
  <nav id="rail" aria-label="Steps"><div class="rv-railh"><span class="rv-lbl">Steps</span><span class="rv-seg" id="rf"><button type="button" data-f="all">All</button><button type="button" data-f="undecided">Undecided</button><button type="button" data-f="q">Questions</button></span></div><div class="rv-rows" id="rows"></div></nav>
  <main id="rmain"></main>
 </div>
+<div id="ask" hidden>
+ <div id="askthread" hidden><div class="ask-h"><span class="rv-lbl">Ask Claude</span><span class="mut" style="font-size:12.5px">reads the evidence and the code, changes nothing</span><span class="sp"></span><button class="rv-ghost" type="button" id="asknew">New chat</button><button class="rv-ib" type="button" id="askmin" title="Hide the answers" aria-label="Hide the answers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><div id="askmsgs" aria-live="polite"></div></div>
+ <form id="askform"><input id="askq" type="text" autocomplete="off" aria-label="Ask Claude about this card"><button class="rv-ghost" type="button" id="askshow" hidden></button><button type="submit" id="asksend">Ask</button></form>
+</div>
 <div id="dock">
  <button class="rv-nav" type="button" id="fprev" title="Previous step ( ← )">← <span class="rv-hide-sm">Previous</span></button>
  <label class="rv-auto rv-hide-md"><input type="checkbox" id="fauto"> Jump to next undecided</label>
@@ -495,7 +518,7 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
 <div id="list">__LIST__</div>
 </div>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button type="button" id="tundo">Undo <span class="rv-kbd">Z</span></button><button type="button" id="tclose" aria-label="Dismiss">×</button></div>
-<div id="help" hidden><h3>Keyboard shortcuts</h3><dl><dt>A</dt><dd>Approve (option shown on the button)</dd><dt>N</dt><dd>Needs work</dd><dt>C</dt><dd>Write a comment</dd><dt>Z · Ctrl+Z</dt><dd>Undo the last decision</dd><dt>← → · J K</dt><dd>Previous / next step</dd><dt>[</dt><dd>Show or hide the step list</dd><dt>1 2 3</dt><dd>__LB__ / __LA__ / both</dd><dt>L</dt><dd>Both screenshots next to or below each other</dd><dt>Drag the divider</dt><dd>Wider description or screenshot (compact; ← → when focused, double-click resets)</dd><dt>F</dt><dd>Screenshot full screen</dd><dt>Esc</dt><dd>Leave the comment box, close panels</dd><dt>?</dt><dd>This list</dd></dl></div>
+<div id="help" hidden><h3>Keyboard shortcuts</h3><dl><dt>A</dt><dd>Approve (option shown on the button)</dd><dt>N</dt><dd>Needs work</dd><dt>C</dt><dd>Write a comment</dd><dt>Z · Ctrl+Z</dt><dd>Undo the last decision</dd><dt>← → · J K</dt><dd>Previous / next step</dd><dt>[</dt><dd>Show or hide the step list</dd><dt>1 2 3</dt><dd>__LB__ / __LA__ / both</dd><dt>L</dt><dd>Both screenshots next to or below each other</dd><dt>Drag the divider</dt><dd>Wider description or screenshot (compact; ← → when focused, double-click resets)</dd><dt>F</dt><dd>Screenshot full screen</dd><dt>Esc</dt><dd>Leave the comment box, close panels</dd><dt>Q</dt><dd>Ask Claude about this card (review hub)</dd><dt>?</dt><dd>This list</dd></dl></div>
 <div id="zoom" hidden><div class="zbar"><b id="zid" style="font-family:'JetBrains Mono',Consolas,monospace"></b><span class="rv-seg" id="ztabs"></span><span class="mut rv-hide-sm" style="color:#9B9A97">Scroll to zoom · drag to pan · double-click 100 % · 0 fits</span><span class="sp"></span><span id="zpct" style="font-variant-numeric:tabular-nums;color:#BDBDBA"></span><button class="zb" type="button" id="zfit">Fit</button><button class="zb" type="button" id="zclose">Close · Esc</button></div><div id="zvp"><img id="zimg" alt=""></div></div>
 <input type="file" id="ifile" accept=".json,application/json" hidden>
 <script>
@@ -651,7 +674,48 @@ function renderList(){const hide=$('lhide').checked;let n=0;
    +'<div class="lc-f"><span class="mut">'+(s.grp?esc(s.ids.join(', ')):esc(m.page))+'</span><span class="sp"></span><button class="lc-b rw'+(d==='rework'?' on':'')+'" type="button" data-act="lrw">Needs work</button><button class="lc-b ap'+(d==='approved'?' on':'')+'" type="button" data-act="lap">Approve</button><button class="lc-b" type="button" data-act="open">Review →</button></div></div>'
    +(th?'<div class="lc-th">'+th+'</div>':'')+'</article>'}).join('')||'<p class="mut">Nothing matches these filters.</p>';
  $('lcount').textContent=n+' of '+STEPS.length+' steps'}
-function render(){renderTop();renderSync();if(P.mode==='review'){renderRail();renderStep();renderDock()}else renderList()}
+const HUB=window.REVIEW_HUB||null,AK=KEY+'-ask';
+let A=Object.assign({session:null,msgs:[],open:true,last:null},store.get(AK,{})),askCtl=null,askProg='';
+const saveAsk=()=>{A.msgs=A.msgs.slice(-80);store.set(AK,A)};
+function md(t){const out=[];let list=null,tbl=null,code=null;
+ const inl=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+ const close=()=>{if(list){out.push('<'+list.t+'>'+list.i.map(x=>'<li>'+inl(x)+'</li>').join('')+'</'+list.t+'>');list=null}
+  if(tbl){out.push('<table>'+tbl.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+inl(c)+'</td>':'<th>'+inl(c)+'</th>').join('')+'</tr>').join('')+'</table>');tbl=null}};
+ for(const l of String(t||'').split('\n')){
+  if(/^\s*```/.test(l)){if(code!==null){out.push('<pre>'+esc(code)+'</pre>');code=null}else{close();code=''}continue}
+  if(code!==null){code+=l+'\n';continue}
+  if(/^\s*\|/.test(l)){if(list)close();if(/^\s*\|?[\s:|-]+\|?\s*$/.test(l))continue;(tbl=tbl||[]).push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));continue}
+  const b=/^\s*([-*•]|\d+[.)])\s+(.*)$/.exec(l);
+  if(b){if(tbl)close();const t2=/\d/.test(b[1])?'ol':'ul';if(list&&list.t!==t2)close();(list=list||{t:t2,i:[]}).i.push(b[2]);continue}
+  close();const h=/^#{1,6}\s+(.*)$/.exec(l);if(h)out.push('<p><b>'+inl(h[1])+'</b></p>');else if(l.trim())out.push('<p>'+inl(l)+'</p>')}
+ if(code!==null)out.push('<pre>'+esc(code)+'</pre>');close();return out.join('')}
+function cardCtx(s){return{card:s.label,title:s.title,findings:s.ids.map(id=>FI[id]),brief:s.b,options:s.opts,recommended:s.recn,decision:ent(s),screenshots:[LB,LA]}}
+function renderAsk(){const on=!!(HUB&&HUB.ask);$('ask').hidden=!on;if(!on)return;const s=STEPS[cur];
+ $('askq').placeholder=s?'Ask Claude about '+s.label+'…':'Ask Claude…';
+ const has=A.msgs.length||askCtl;$('askthread').hidden=!has||!A.open;$('askshow').hidden=!has||A.open;$('askshow').textContent='Answers ('+A.msgs.filter(m=>m.r!=='u').length+')';
+ $('askmsgs').innerHTML=A.msgs.map(m=>m.r==='u'?'<div class="am u">'+(m.card?'<button type="button" data-card="'+esc(m.card)+'" title="Go to this card">'+esc(m.card)+'</button>':'')+esc(m.t)+'</div>':m.r==='e'?'<div class="am e">'+esc(m.t)+'</div>':'<div class="am a">'+md(m.t)+'</div>').join('')
+  +(askCtl?'<div class="am p">'+esc(askProg||'Thinking…')+'</div>':'');
+ const b=$('asksend');b.textContent=askCtl?'Stop':'Ask';b.classList.toggle('stop',!!askCtl);const ms=$('askmsgs');ms.scrollTop=ms.scrollHeight}
+async function ask(){if(askCtl){askCtl.abort();return}const q=$('askq').value.trim(),s=STEPS[cur];if(!q||!s)return;
+ const same=A.session&&A.last===s.label;A.msgs.push({r:'u',t:q,card:s.label});A.open=true;$('askq').value='';askProg='';askCtl=new AbortController();saveAsk();renderAsk();let got=false;
+ try{const r=await fetch('api/ask',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':HUB.token},signal:askCtl.signal,
+   body:JSON.stringify({question:q,session:A.session,card:same?null:cardCtx(s),cardId:s.label})});
+  if(!r.ok)throw new Error(r.status===403?'the hub was restarted, reload the page':'HTTP '+r.status);
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf('\n\n'))>=0){const blk=buf.slice(0,i);buf=buf.slice(i+2);let ev='',data='';
+    for(const l of blk.split('\n')){if(l.startsWith('event: '))ev=l.slice(7);else if(l.startsWith('data: '))data+=l.slice(6)}
+    if(!data)continue;const d=JSON.parse(data);
+    if(ev==='progress'){askProg=d.text;renderAsk()}else if(ev==='answer'){got=true;A.msgs.push({r:'a',t:d.text});if(d.session)A.session=d.session;A.last=s.label}else if(ev==='failure'){got=true;A.msgs.push({r:'e',t:d.message})}}}
+  if(!got)A.msgs.push({r:'e',t:'No answer came back.'})}
+ catch(e){A.msgs.push({r:'e',t:e.name==='AbortError'?'Stopped.':'Could not ask: '+e.message})}
+ askCtl=null;saveAsk();renderAsk()}
+$('askform').onsubmit=e=>{e.preventDefault();ask()};
+$('asknew').onclick=()=>{if(askCtl)askCtl.abort();A={session:null,msgs:[],open:true,last:null};saveAsk();renderAsk();$('askq').focus()};
+$('askmin').onclick=()=>{A.open=false;saveAsk();renderAsk()};
+$('askshow').onclick=()=>{A.open=true;saveAsk();renderAsk()};
+$('askmsgs').onclick=e=>{const b=e.target.closest('button[data-card]');if(!b)return;const st=stepOf(b.dataset.card);if(st)go(st.i)};
+function render(){renderTop();renderSync();renderAsk();if(P.mode==='review'){renderRail();renderStep();renderDock()}else renderList()}
 
 if(!/^\/r\//.test(location.pathname))$('bhub').remove();
 $('brail').onclick=()=>setRail(!P.rail);$('scrim').onclick=()=>setRail(false);
@@ -728,7 +792,7 @@ document.addEventListener('keydown',e=>{const key=e.key;
  if(P.mode!=='review'){if(key.toLowerCase()==='z'){undo();e.preventDefault()}return}
  const s=STEPS[cur],k=key.length===1?key.toLowerCase():key;
  const act={a:()=>decide(s,'approved'),n:()=>decide(s,'rework'),c:focusComment,z:undo,ArrowRight:()=>go(cur+1),ArrowLeft:()=>go(cur-1),j:()=>go(cur+1),k:()=>go(cur-1),'[':()=>setRail(!P.rail),
-  f:()=>s&&openZoom(s,ui(s).m),'1':()=>setView('before'),'2':()=>setView('after'),'3':()=>setView('both'),l:()=>{if(s&&ui(s).v!=='before'&&ui(s).v!=='after'){setLay(P.lay==='col'?'row':'col')}}}[k];
+  f:()=>s&&openZoom(s,ui(s).m),q:()=>{if(HUB&&HUB.ask)$('askq').focus()},'1':()=>setView('before'),'2':()=>setView('after'),'3':()=>setView('both'),l:()=>{if(s&&ui(s).v!=='before'&&ui(s).v!=='after'){setLay(P.lay==='col'?'row':'col')}}}[k];
  if(act){act();e.preventDefault()}});
 narrow.addEventListener('change',()=>{if(narrow.matches&&P.rail){P.rail=false;renderTop()}});
 setInterval(()=>{if(!document.hidden)pull()},15000);setInterval(renderSync,30000);window.addEventListener('focus',pull);
