@@ -106,7 +106,7 @@ for r in spec['rows']:
     json.dump(finding, open(os.path.join(fdir, fid + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     status[fid] = {'status': r.get('status', 'decision'), 'fix': r.get('decision', '')}
     briefs['findings'][fid] = {'issue': r['issue'], 'options': r['options'], 'rec': r['rec'], 'recOption': r['recOption'],
-                               'effort': r.get('effort'), 'reply': r.get('reply'), 'open': bool(r.get('open'))}
+                               'effort': r.get('effort'), 'reply': r.get('reply'), 'open': bool(r.get('open')), 'tech': r.get('tech')}
 status['_notes'] = spec.get('notes', [])
 cfg = {'title': spec['title'], 'subtitle': spec.get('subtitle', ''), 'locale': 'en', 'round': ROUND,
        'eyebrow': spec.get('eyebrow', 'Old vs new review') + (f' · Round {ROUND}' if ROUND > 1 else ''),

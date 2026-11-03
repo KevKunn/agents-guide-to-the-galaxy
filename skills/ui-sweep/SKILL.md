@@ -11,6 +11,7 @@ Skill files (`~/.claude/skills/ui-sweep/`):
 - `references/brief-template.md` – the finder brief: hard rules, checklist C1–C13 with exact thresholds, finding/coverage schema, output steps.
 - `references/schemas.md` – config, finding, coverage, `status.json`, `briefs.json`, `review-decisions.json`.
 - `references/adapters.md` – adapter contract, readiness, auth, persisted UI state, XAF Blazor example, notes for other stacks.
+- `references/fix-recipes.md` – fixes earlier sweeps shipped (column widths, cut links, tab strips, caption columns, DevExpress texts, icons, report fonts, footer version). Read before writing briefs; base the options on them.
 - `scripts/` – `sweep-lib.mjs` (generic core), `run-repros.mjs` (replays findings into `<id>.<label>.png`), `enum-nav.mjs` (navigation map), `gen-report.py` (review report plus `review-meta.json`), `review-hub.py` (one local page listing every pending review, serves them and saves decisions), `serve-report.py` (serves a single report), `sweep.config.example.json`, `adapter.xaf-blazor.example.mjs`, `ui-state.xaf-sql.example.ps1`.
 
 ## When to use
@@ -44,6 +45,7 @@ Skill files (`~/.claude/skills/ui-sweep/`):
 
 ### 4. Fix loop
 - [ ] Branch off for the fixes (never on the main branch). For each finding first check whether the **old app already had the same defect** (legacy parity): if yes, default is accept (`status: legacy`), fix only if the user asks.
+- [ ] Check `references/fix-recipes.md` and sibling projects' sweep logs first; reuse a shipped solution before inventing one.
 - [ ] Fix by root cause, preferring one general fix (a controller, a CSS rule, a model default) over many local ones. Fixes must never write into persisted user state (computed widths reverted before the app saves, etc.).
 - [ ] Rebuild, restart the hosts on the fixed build, run `node run-repros.mjs --label after` (`--dir`, `--id`, `--per-tenant` to narrow or parallelise). Read every after image yourself.
 - [ ] Write `status.json` (`fixed`/`partly`/`decision`/`open`/`legacy`/`data`/`bydesign` + fix text, a plain-language `issue` for every finding without a brief, `_files`, `_notes`). An independent reviewer per round comparing before/after pairs catches regressions (the original needed four rounds).

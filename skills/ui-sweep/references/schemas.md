@@ -43,6 +43,7 @@ See `scripts/sweep.config.example.json`. Keys:
 | `beforeLabel`, `afterLabel` | Names of the two screenshot sides (default Before / After), e.g. Old app / New app |
 | `eyebrow`, `pageTitle` | Line above the report title and the browser tab title |
 | `coverage` | `false` hides the checks, areas and coverage sections (reviews without a coverage walk) |
+| `hideStatuses` | Status values whose findings are left out of the report (see status.json) |
 
 ## Finding — `findings/<AREA>/<AREA>-NN.json`
 
@@ -86,7 +87,7 @@ Optional `pairs: [{"caption": "…", "before": "<file>.png", "after": "<file>.pn
 }
 ```
 
-`status`: `fixed` · `partly` · `decision` (needs the user) · `open` · `legacy` (old app did the same, accepted) · `data` (data/deployment, not code) · `bydesign`. A finding without an entry shows as `open` and is listed by `gen-report.py` as "without status". `issue` is the plain-language description at the top of the card (one or two sentences: what the user sees and why it matters, no measurements); write it for every finding without a brief, since a brief's `issue` takes its place otherwise. Without either, the card falls back to the finder's technical `description` and `gen-report.py` lists the id as "without plain-language issue". Keep it generated from a small script (`make-status.py` with shared fix texts) when many findings share one fix.
+`status`: `fixed` · `partly` · `planned` (a sibling project's solution will be applied) · `decision` (needs the user) · `open` · `legacy` (old app did the same, accepted) · `accepted` (accepted as in a sibling project) · `data` (data/deployment, not code) · `bydesign`. Statuses listed in the config's `hideStatuses` (e.g. `["fixed","planned","accepted"]`) are left out of the report, and `- <id>:` bullets of hidden findings are removed from group issues, so the user reviews only what has no solution yet. A finding without an entry shows as `open` and is listed by `gen-report.py` as "without status". `issue` is the plain-language description at the top of the card (one or two sentences: what the user sees and why it matters, no measurements); write it for every finding without a brief, since a brief's `issue` takes its place otherwise. Without either, the card falls back to the finder's technical `description` and `gen-report.py` lists the id as "without plain-language issue". Keep it generated from a small script (`make-status.py` with shared fix texts) when many findings share one fix.
 
 ## briefs.json (orchestrator)
 
@@ -114,6 +115,8 @@ One brief for every finding that is not `fixed`. Findings with the same cause sh
 }
 ```
 
+- `issue` is shown as "What's wrong" and is for the user, not for the fixer: plain words, what the user sees and why it matters, no file paths or class names. Structure it: blank line = new paragraph, lines starting with `- ` = bullet list (in a group, one bullet per member: `- B-04: …`), a line starting with `Question for <name>:` = highlighted question. A group's issue must say what is wrong for each member, not only the shared cause.
+- `tech` (optional): the technical cause (files, lines, classes, measurements). Shown first under "Measurements and technical details".
 - `effort`: `S` (< 2 h), `M` (half a day to a day), `L`.
 - `open: true` puts the finding under the report's "Open questions" filter (a question to the user is pending). Clear it once answered.
 - After a decision, update `rec` to "Decided: …" and `reply` to what will be done, set `open` false, regenerate.

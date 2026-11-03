@@ -22,11 +22,14 @@ Row keys:
 | `roles`, `page`, `title` | Who, where, one-line title |
 | `issue` | Plain-language description for the user (required) |
 | `detail`, `cause`, `expected`, `measurements` | Folded technical details (optional) |
+| `tech` | Short technical background, shown first under the folded details (optional) |
 | `old`, `new` | `{"file": "<shot>.png", "crop": [x0, y0, x1, y1], "marks": [[x0, y0, x1, y1], …]}` in full-shot pixels; omit both for rows without images |
 | `pairs` | Extra image pairs: `[{"caption": "Whole page", "old": {…}, "new": {…}}]` |
 | `options`, `rec`, `recOption`, `effort` | Choices, recommendation text, recommended option (1-based), S / M / L |
 | `decision`, `reply` | The user's decision once given, your answer to their comment |
 | `open` | `true` while a question to the user about this row is pending ("Open questions" filter); omit otherwise |
+
+`issue` may use paragraphs (blank line), bullets (`- `) and a highlighted `Question for <name>:` line, as in the ui-sweep schemas.
 
 Example row:
 

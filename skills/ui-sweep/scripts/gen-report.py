@@ -50,12 +50,16 @@ for a, v in (cfg.get('areas') or {}).items():
     if isinstance(v, dict) and v.get('preexisting'):
         PREEXISTING.add(a)
 
-STATUS_ORDER = ['fixed', 'partly', 'decision', 'open', 'legacy', 'data', 'bydesign']
+STATUS_ORDER = ['fixed', 'partly', 'planned', 'decision', 'open', 'legacy', 'accepted', 'data', 'bydesign']
 STATUS_LABEL = {
-    'fixed': 'Fixed', 'partly': 'Partly fixed', 'decision': 'Needs your decision', 'open': 'Not fixed (open)',
-    'legacy': 'Same in the old app (accepted)', 'data': 'Data / deployment, not code', 'bydesign': 'By design / not a defect',
+    'fixed': 'Fixed', 'partly': 'Partly fixed', 'planned': 'Known solution (from a sibling project), to implement',
+    'decision': 'Needs your decision', 'open': 'Not fixed (open)',
+    'legacy': 'Same in the old app (accepted)', 'accepted': 'Accepted, as decided in a sibling project',
+    'data': 'Data / deployment, not code', 'bydesign': 'By design / not a defect',
 }
-STATUS_SHORT = {'fixed': 'Fixed', 'partly': 'Partly fixed', 'decision': 'Decision', 'open': 'Open', 'legacy': 'Legacy', 'data': 'Data', 'bydesign': 'By design'}
+STATUS_SHORT = {'fixed': 'Fixed', 'partly': 'Partly fixed', 'planned': 'Planned', 'decision': 'Decision', 'open': 'Open',
+                'legacy': 'Legacy', 'accepted': 'Accepted', 'data': 'Data', 'bydesign': 'By design'}
+HIDE = set(cfg.get('hideStatuses') or [])
 SEV_ORDER = {'high': 0, 'medium': 1, 'low': 2}
 EFFORT = {'S': 'small (under 2 h)', 'M': 'medium (half a day to a day)', 'L': 'large'}
 
@@ -98,6 +102,13 @@ for f in glob.glob(os.path.join(F, '*', '*.json')):
     j['_issue'] = (BRIEF_OF.get(j['id']) or {}).get('issue') or st.get('issue') or ''
     j['_own'] = st.get('issue') or ''
     findings.append(j)
+
+hidden = sorted(j['id'] for j in findings if j['_status'] in HIDE)
+findings = [j for j in findings if j['_status'] not in HIDE]
+if hidden:
+    gone = set(hidden)
+    for j in findings:
+        j['_issue'] = '\n'.join(l for l in j['_issue'].split('\n') if not (m := re.match(r'- ([A-Z]+\d*-\d+):', l)) or m.group(1) not in gone)
 
 findings.sort(key=lambda j: (STATUS_ORDER.index(j['_status']), SEV_ORDER.get(j.get('severity'), 3), j['id']))
 ordered, placed = [], set()
@@ -346,7 +357,7 @@ body.rail-open #rail{display:block}
 .rv-id{font:600 12.5px/1.5 "JetBrains Mono",Consolas,monospace;padding:2px 8px;border-radius:6px;background:var(--idbg);color:var(--idfg);white-space:nowrap}
 .rv-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:2px 9px;border-radius:6px;background:var(--soft);color:var(--ink2);white-space:nowrap}
 .rv-chip.high{background:var(--highbg);color:var(--highfg)}.rv-chip.medium{background:var(--medbg);color:var(--medfg)}.rv-chip.q{background:var(--warnbg);color:var(--warnfg)}
-.rv-chip.st-fixed,.rv-chip.st-partly{background:var(--okbg);color:var(--okfg)}.rv-chip.st-legacy,.rv-chip.st-data,.rv-chip.st-bydesign{background:var(--infobg);color:var(--infofg)}
+.rv-chip.st-fixed,.rv-chip.st-partly,.rv-chip.st-planned{background:var(--okbg);color:var(--okfg)}.rv-chip.st-legacy,.rv-chip.st-accepted,.rv-chip.st-data,.rv-chip.st-bydesign{background:var(--infobg);color:var(--infofg)}
 .rv-chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
 .rv-chip.dec{font-weight:600;padding:2px 4px 2px 10px}.rv-chip.dec.approved{background:var(--okbg);color:var(--okfg)}.rv-chip.dec.rework{background:var(--warnbg);color:var(--warnfg)}
 .rv-chip.dec button{border:0;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600;cursor:pointer;background:var(--surface);color:inherit}
@@ -356,7 +367,8 @@ body.rail-open #rail{display:block}
 .rv-members button{font:600 12px/1.5 "JetBrains Mono",Consolas,monospace;padding:1px 7px;border-radius:5px;background:var(--soft);color:var(--ink2);border:1px solid transparent;cursor:pointer}
 .rv-members button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 .rv-sect{margin-top:18px}
-.rv-issue{margin:6px 0 0;font-size:17px;line-height:1.65;max-width:72ch;white-space:pre-line}
+.rv-issue{margin:6px 0 0;font-size:17px;line-height:1.65;max-width:72ch}.rv-issue p,.rv-issue ul{margin:0 0 .7em}.rv-issue>:last-child{margin-bottom:0}.rv-issue ul{padding-left:1.25em}.rv-issue li{margin:.2em 0}.rv-issue li::marker{color:var(--mut)}
+.rv-issue .rv-q{padding:8px 12px;border-radius:8px;background:var(--warnbg);color:var(--ink)}.rv-issue .rv-q b{color:var(--warnfg)}
 .rv-note{margin-top:12px;display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:8px;max-width:80ch;font-size:14.5px;background:var(--soft);color:var(--ink2)}
 .rv-note svg{flex:none;margin-top:3px}.rv-note.ok{background:var(--okbg);color:var(--okfg)}.rv-note.reply{background:var(--accsoft);color:var(--ink);box-shadow:inset 3px 0 0 var(--acc)}
 .rv-note b{font-weight:600}
@@ -466,7 +478,7 @@ body.m-list .rv-dens{display:none}
 .lv-kpi b{font-size:26px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}.lv-kpi span{color:var(--mut);font-size:13px}
 .lv-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--soft);margin:4px 0 6px}.lv-bar i{display:block;height:100%}
 .lv-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mut)}.lv-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
-.b-fixed,.b-partly{background:var(--ok)}.b-decision,.b-open{background:var(--warn)}.b-legacy,.b-data{background:var(--acc)}.b-bydesign{background:var(--ring)}
+.b-fixed,.b-partly,.b-planned{background:var(--ok)}.b-decision,.b-open{background:var(--warn)}.b-legacy,.b-accepted,.b-data{background:var(--acc)}.b-bydesign{background:var(--ring)}
 .lv-tools{position:sticky;top:57px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;background:var(--bg)}
 .lv-chk{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:13px;color:var(--ink2)}.lv-chk input{accent-color:var(--acc)}
 .lv-cards{display:flex;flex-direction:column;gap:10px;margin-top:6px}
@@ -540,6 +552,10 @@ td.pass{background:var(--okbg);color:var(--okfg)}td.fail{background:var(--warnbg
 const DATA=__DATA__,IMG=__IMG__,PRE=__PRELOAD__,KEY=DATA.key,TITLE=DATA.title,LB=DATA.lb||'Before',LA=DATA.la||'After';
 const $=id=>document.getElementById(id),body=document.body,root=document.documentElement;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>String(t??'').trim().split(/\n\s*\n/).map(blk=>{const ls=blk.split('\n').map(l=>l.trim()).filter(Boolean),bul=l=>/^[-•*]\s+/.test(l);
+ if(ls.length&&ls.every(bul))return '<ul>'+ls.map(l=>'<li>'+esc(l.replace(/^[-•*]\s+/,''))+'</li>').join('')+'</ul>';
+ let h='',ul=[];const fl=()=>{if(ul.length){h+='<ul>'+ul.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';ul=[]}};
+ ls.forEach(l=>{if(bul(l))ul.push(l.replace(/^[-•*]\s+/,''));else{fl();const q=/^(Question(?: for [^:]+)?|Frage):\s*/i.exec(l);h+=q?'<p class="rv-q"><b>'+esc(q[1])+':</b> '+esc(l.slice(q[0].length))+'</p>':'<p>'+esc(l)+'</p>'}});fl();return h}).join('');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const now=()=>new Date().toISOString();
 let D=store.get(KEY,{})||{};
@@ -650,7 +666,7 @@ function renderStep(){const main=$('rmain'),s=STEPS[cur];if(!s){main.innerHTML='
  h+='<div class="rv-chips">'+chips(s,true)+'</div><h1 class="rv-h1">'+esc(s.title)+'</h1>';
  h+='<div class="rv-where"><span>'+esc(f.page)+(f.route?' · <code>'+esc(f.route)+'</code>':'')+'</span><span>'+esc([f.env,f.vp].filter(Boolean).join(' · '))+'</span></div>';
  if(s.grp)h+='<div class="rv-members"><span>One decision covers</span>'+s.ids.map((id,i)=>'<button type="button" data-act="member" data-m="'+i+'" aria-pressed="'+(i===mi)+'" title="'+esc(FI[id].title)+'">'+esc(id)+'</button>').join('')+'</div>';
- h+='<div class="rv-sect"><div class="rv-lbl">What\'s wrong</div><p class="rv-issue">'+esc(issue)+'</p>';
+ h+='<div class="rv-sect"><div class="rv-lbl">What\'s wrong</div><div class="rv-issue">'+fmt(issue)+'</div>';
  if(f.fix)h+='<div class="rv-note'+(f.changed?' ok':'')+'">'+(f.changed?CHECK:INFO)+'<div><b>'+(f.changed?'What changed.':'Decision so far.')+'</b> '+esc(f.fix)+'</div></div>';
  if(b&&b.reply)h+='<div class="rv-note reply">'+INFO+'<div><b>Answer to your comment.</b> '+esc(b.reply)+'</div></div>';
  h+='</div></div><div class="rv-gut" role="separator" aria-orientation="vertical" aria-label="Width of the description" aria-valuemin="20" aria-valuemax="75" aria-valuenow="'+Math.round(P.split||42)+'" tabindex="0" title="Drag to resize · double-click to reset"></div>'
@@ -673,7 +689,7 @@ function renderStep(){const main=$('rmain'),s=STEPS[cur];if(!s){main.innerHTML='
   +s.opts.map((t,i)=>'<button class="rv-opt" type="button" data-act="opt" data-n="'+(i+1)+'" aria-pressed="'+(o===i+1)+'"><span class="rv-radio"></span><span class="t">'+esc(t)+'</span>'+(s.recn===i+1?'<span class="rv-rec">Recommended</span>':'')+'</button>').join('')+'</div>'
   +(b.rec?'<p class="rv-why"><b>Recommendation.</b> '+esc(b.rec)+'</p>':'')+'</section>'}
  else if(b&&b.rec)h+='<p class="rv-why" style="margin-top:0"><b>Recommendation.</b> '+esc(b.rec)+'</p>';
- const dl=[['Observed',m.desc!==issue?m.desc:''],['Measured',m.measured],['Expected',m.expected],['Suspected cause',m.cause],['Also affects',m.also],['Check',m.check?m.check+' · '+m.checkTitle:''],['Where',s.grp?m.page+(m.route?' · '+m.route:''):'']].filter(x=>x[1]);
+ const dl=[['Technical background',b&&b.tech],['Observed',m.desc!==issue?m.desc:''],['Measured',m.measured],['Expected',m.expected],['Suspected cause',m.cause],['Also affects',m.also],['Check',m.check?m.check+' · '+m.checkTitle:''],['Where',s.grp?m.page+(m.route?' · '+m.route:''):'']].filter(x=>x[1]);
  if(dl.length)h+='<details class="rv-det"'+(u.det?' open':'')+'><summary>Measurements and technical details'+(s.grp?' · '+esc(m.id):'')+'</summary><dl>'+dl.map(x=>'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>').join('')+'</dl></details>';
  h+='<div class="rv-cm"><label for="rcomment">'+(s.grp?'Comment for all '+s.ids.length+' findings':'Your comment')+' <span>(optional, saved as you type)</span></label><textarea id="rcomment" class="rv-ta" placeholder="What should change, or a question for the next round">'+esc(ent(s).comment||'')+'</textarea></div></div></article>';
  main.innerHTML=h;
@@ -869,4 +885,5 @@ json.dump({'title': TITLE, 'subtitle': cfg.get('subtitle', ''), 'page': os.path.
 missing = sorted(j['id'] for j in findings if j['id'] not in status)
 no_desc = sorted(j['id'] for j in findings if not j['_issue'])
 print('written', OUT, round(os.path.getsize(OUT) / 1e6, 1), 'MB;', len(findings), 'findings;', len(coverage), 'coverage rows; without status:', ' '.join(missing) or '-',
-      '; without plain-language issue (card falls back to the finding description):', ' '.join(no_desc) or '-')
+      '; without plain-language issue (card falls back to the finding description):', ' '.join(no_desc) or '-',
+      '; hidden by hideStatuses:', len(hidden))
