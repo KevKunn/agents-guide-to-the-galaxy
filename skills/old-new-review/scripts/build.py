@@ -67,7 +67,7 @@ if '--next-round' in sys.argv:
         r.pop('decision', None)
         carried.append(r)
         note = (d.get('comment') or '').strip()
-        print(f'carried {r["id"]}: ' + ('needs work' if d.get('decision') == 'rework' else 'comment' if note else 'undecided') + (f' ({note[:100]})' if note else ''))
+        print(f'carried {r["id"]}: ' + ('comment sent' if d.get('decision') == 'rework' else 'comment' if note else 'undecided') + (f' ({note[:100]})' if note else ''))
     for line in dropped:
         print('dropped', line)
     spec['rows'], spec['round'] = carried, ROUND + 1
