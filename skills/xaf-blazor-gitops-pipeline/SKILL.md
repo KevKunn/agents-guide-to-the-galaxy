@@ -79,7 +79,7 @@ The paths appear in `Dockerfile.blazor` (restore-layer COPY lines, `COPY Source/
    | `dockerignore.template` | `.dockerignore` (add every project folder the host references, and every non-project folder the build needs) |
    | `gitattributes.template` | `.gitattributes`, then `git add --renormalize .` and `git ls-files --eol` |
    | `gitleaks.toml` | `.gitleaks.toml`; fill the `<…>` placeholders, one entry per known finding, each with why and what is owed; delete the blocks that do not apply; a legacy tree's entry is deleted together with the tree |
-   | `stack.yml` | `.devops/stacks/{{STACK}}.stack.yml`; keep the Traefik labels a list under `deploy.labels` driven by `${ROUTER}`/`${DOMAIN}`; network `traefik_proxy`, entrypoint `websecure` and resolver `le` as the cluster's Traefik names them (`certresolver` only with ACME; setup-checklist C4); replace the blocks marked OPTIONAL (SMTP, SigNoz, Slack) with the app's own keys or delete them |
+   | `stack.yml` | `.devops/stacks/{{STACK}}.stack.yml`; keep the Traefik labels a list under `deploy.labels` driven by `${ROUTER}`/`${DOMAIN}`; network `traefik_proxy`, entrypoint `websecure` and resolver `le` as the cluster's Traefik names them (`certresolver` only with ACME; setup-checklist C4); replace the blocks marked OPTIONAL (SMTP, SigNoz, Slack) with the app's own keys or delete them; every service keeps a memory limit and reservation (`decisions.md`, Stack), resized from the measured peak |
    | `azure-pipelines.yml` | `.devops/pipelines/{{APP}}/azure-pipelines.yml` |
    | `portainer_redeploy.py` | `.devops/scripts/` **unchanged** |
 
