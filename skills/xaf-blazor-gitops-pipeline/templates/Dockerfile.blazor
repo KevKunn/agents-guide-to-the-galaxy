@@ -33,36 +33,38 @@ COPY .devops/docker/NoLicx.targets /src/NoLicx.targets
 RUN --mount=type=secret,id=dxlicense,required=true,target=/root/.config/DevExpress/DevExpress_License.txt \
     dotnet publish Source/Prod/{{APP_PROJECT}}/{{APP_PROJECT}}.csproj \
       -c Release --no-restore -o /app/publish \
+      -r linux-x64 --self-contained false -p:UseAppHost=false \
       -p:CustomAfterMicrosoftCommonTargets=/src/NoLicx.targets 2>&1 | tee /tmp/publish.log \
  && echo "MSB3245 warnings: $(grep -c 'warning MSB3245' /tmp/publish.log || true)" \
  && ! grep -E 'DX100[02]' /tmp/publish.log \
  && test -n "$(find /app/publish -name 'blazor.server*.js' -print -quit)" \
  && test -z "$(find /app/publish -iname 'nuget.config' -print -quit)"
 
+# Own files move to /app/own; the third-party rest gets mtime 0 so its layer is identical across builds.
+# One -name and one _content -path per further own assembly prefix.
+RUN cd /app/publish \
+ && find . -type f \( -name '{{OWN_PREFIX}}*' \
+      -o -name 'appsettings*.json' -o -name 'Model*.xafml' -o -name 'web.config' \
+      -o \( -path './wwwroot/*' ! -path './wwwroot/_content/*' \) \
+      -o -path './wwwroot/_content/{{OWN_PREFIX}}*' \) -print0 > /tmp/own.list \
+ && mkdir -p /app/own \
+ && xargs -0 -a /tmp/own.list cp -a --parents -t /app/own \
+ && xargs -0 -a /tmp/own.list rm -- \
+ && find /app/publish -mindepth 1 -depth -type d -empty -delete \
+ && echo "own files: $(find /app/own -type f | wc -l), third-party files: $(find /app/publish -type f | wc -l)" \
+ && find /app/publish -exec touch -h -d @0 {} +
+
 FROM mcr.microsoft.com/dotnet/aspnet:{{ASPNET_VERSION}} AS runtime
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core fonts-liberation fonts-crosextra-carlito tzdata \
+ && apt-get install -y --no-install-recommends tzdata \
  && rm -rf /var/lib/apt/lists/*
-COPY <<EOF /etc/fonts/local.conf
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-<fontconfig>
-  <alias binding="same">
-    <family>Arial</family>
-    <accept><family>Liberation Sans</family></accept>
-  </alias>
-  <alias binding="same">
-    <family>Calibri</family>
-    <accept><family>Carlito</family></accept>
-  </alias>
-</fontconfig>
-EOF
-RUN fc-cache -f
 ENV TZ={{TZ}} \
     ASPNETCORE_HTTP_PORTS={{PORT}}
 WORKDIR /app
-COPY --from=build /app/publish .
-RUN install -d -o "$APP_UID" -g "$APP_UID" /app/logs /app/FileData
+COPY --link --from=build /app/publish/ .
+COPY --link --from=build /app/own/ .
+# An empty named volume mounted at /app/keyring takes over this ownership.
+RUN install -d -o "$APP_UID" -g "$APP_UID" /app/logs /app/FileData /app/keyring
 USER $APP_UID
 EXPOSE {{PORT}}
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 \

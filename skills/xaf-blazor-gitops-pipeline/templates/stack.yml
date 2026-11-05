@@ -13,9 +13,10 @@ services:
     networks:
       - traefik_proxy
     environment:
-      # Outside Production a set SMTP host and port require SmtpSettings__TestMailRecipient.
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-{{ENVIRONMENT}}}
       AppUrl: ${APP_URL}
+      DataProtection__KeyRingPath: /app/keyring
+      # --- OPTIONAL: the app's own settings (SMTP and SigNoz shown); replace with the app's keys or delete. ---
       # SMTP_PORT, SMTP_SKIP_MAIL_SENDING and SIGNOZ_ENABLED must hold a number or true/false:
       # an empty value stops the app at start (exit 1).
       SmtpSettings__Host: ${SMTP_HOST}
@@ -31,15 +32,20 @@ services:
       SigNoz__Enabled: ${SIGNOZ_ENABLED}
       SigNoz__OtlpEndpoint: ${SIGNOZ_OTLP_ENDPOINT}
       SigNoz__ServiceNameSuffix: ${SIGNOZ_SERVICE_NAME_SUFFIX}
+      # --- end OPTIONAL ---
+    volumes:
+      - keyring:/app/keyring
     secrets:
       - source: connection_string
         target: ConnectionStrings__ConnectionString
       - source: url_signing_key
         target: DevExpress__ExpressApp__Security__UrlSigningKey
+      # --- OPTIONAL: replace with the app's own secrets or delete (with the entries below). ---
       - source: slack_webhook
         target: Slack__WebHookUrl
       - source: smtp_password
         target: SmtpSettings__Password
+      # --- end OPTIONAL ---
     deploy:
       replicas: 1
       update_config:
@@ -67,11 +73,17 @@ services:
         - "traefik.http.routers.${ROUTER}.entrypoints=websecure"
         - "traefik.http.routers.${ROUTER}.tls=true"
         - "traefik.http.routers.${ROUTER}.tls.certresolver=le"
+        - "traefik.http.routers.${ROUTER}.middlewares=${ROUTER}-compress"
+        - "traefik.http.middlewares.${ROUTER}-compress.compress=true"
         - "traefik.http.services.${ROUTER}.loadbalancer.server.port={{PORT}}"
 
 networks:
   traefik_proxy:
     external: true
+
+volumes:
+  # Local to the node that runs the task; created on the first deploy.
+  keyring:
 
 secrets:
   # Create with printf '%s' value | docker secret create <name> - ; secrets are immutable, rotate by a new name.
@@ -81,9 +93,11 @@ secrets:
   url_signing_key:
     external: true
     name: ${SECRET_URL_SIGNING_KEY}
+  # --- OPTIONAL: matches the optional secrets above. ---
   slack_webhook:
     external: true
     name: ${SECRET_SLACK_WEBHOOK}
   smtp_password:
     external: true
     name: ${SECRET_SMTP_PASSWORD}
+  # --- end OPTIONAL ---

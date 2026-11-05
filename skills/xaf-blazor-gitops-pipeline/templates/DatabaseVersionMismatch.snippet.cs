@@ -6,7 +6,7 @@ namespace {{APP_PROJECT}};
 public class {{APPLICATION_CLASS}} : BlazorApplication {
     public {{APPLICATION_CLASS}}() {
         ApplicationName = "{{APPLICATION_NAME}}";
-        CheckCompatibilityType = DevExpress.ExpressApp.CheckCompatibilityType.DatabaseSchema;
+        CheckCompatibilityType = DevExpress.ExpressApp.CheckCompatibilityType.ModuleInfo;
         DatabaseVersionMismatch += {{APPLICATION_CLASS}}_DatabaseVersionMismatch;
     }
     internal void {{APPLICATION_CLASS}}_DatabaseVersionMismatch(object sender, DatabaseVersionMismatchEventArgs e) {

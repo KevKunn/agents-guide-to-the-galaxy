@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using DevExpress.ExpressApp;
@@ -12,11 +13,19 @@ namespace {{TEST_PROJECT}}
 	public class DatabaseVersionMismatchTests
 	{
 		[TestMethod]
-		public void Constructor_ChecksDatabaseSchema()
+		public void Constructor_ChecksModuleInfo()
 		{
 			using var application = new {{APPLICATION_CLASS}}();
 
-			Assert.AreEqual(CheckCompatibilityType.DatabaseSchema, application.CheckCompatibilityType);
+			Assert.AreEqual(CheckCompatibilityType.ModuleInfo, application.CheckCompatibilityType);
+		}
+
+		[TestMethod]
+		public void ModuleVersion_IsNotBelowFirstModuleInfoStamp()
+		{
+			var moduleVersion = typeof({{MODULE_PROJECT}}.{{MODULE_CLASS}}).Assembly.GetName().Version;
+
+			Assert.IsTrue(moduleVersion >= new Version("{{FIRST_MODULE_VERSION}}"));
 		}
 
 		[TestMethod]

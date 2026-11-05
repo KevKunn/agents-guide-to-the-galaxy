@@ -1,9 +1,13 @@
 # {{APP}}: Checks -> Image -> Deploy to {{ENVIRONMENT}}.
 #
-#   Checks  unit tests and, on request, the security scans (gitleaks, Semgrep, vulnerable packages)
+#   Checks  unit tests on request and in pull-request builds; security scans (gitleaks, Semgrep,
+#           vulnerable packages) on request and monthly
 #   Image   builds the image with the DevExpress licence as BuildKit secret, checks the history,
-#           Trivy and SBOM on request, pushes the version tag to the ACR (never latest)
+#           Trivy and SBOM on request or monthly, pushes the version tag to the ACR (never latest)
 #   Deploy  redeploys the Portainer Repository stack {{STACK}} at that tag and waits for Swarm
+#
+#   The monthly scheduled run scans only: no push, no deploy.
+#   A pull-request build (Build Validation branch policy) runs the unit tests only: no image, no deploy.
 
 trigger:
   branches:
@@ -17,6 +21,14 @@ trigger:
 # Azure Repos ignores a YAML pr: trigger; PR checks come from a Build Validation branch policy.
 pr: none
 
+schedules:
+  - cron: '0 3 1 * *'
+    displayName: 'Monthly security scans'
+    branches:
+      include:
+        - {{BRANCH}}
+    always: true
+
 parameters:
   - name: securityScans
     displayName: 'Security scans (gitleaks, Semgrep, vulnerable packages, Trivy, SBOM)'
@@ -25,7 +37,7 @@ parameters:
   - name: tests
     displayName: 'Unit tests'
     type: boolean
-    default: true
+    default: false
   - name: deploy
     displayName: 'Deploy to {{ENVIRONMENT}} ({{BRANCH}} only)'
     type: boolean
@@ -60,13 +72,13 @@ variables:
 
 stages:
   # =====================================================================================
-  - ${{ if or(parameters.tests, parameters.securityScans) }}:
+  - ${{ if or(parameters.tests, parameters.securityScans, in(variables['Build.Reason'], 'Schedule', 'PullRequest')) }}:
     - stage: Checks
       displayName: 'Checks'
       pool:
         vmImage: 'ubuntu-24.04'
       jobs:
-        - ${{ if parameters.tests }}:
+        - ${{ if or(parameters.tests, eq(variables['Build.Reason'], 'PullRequest')) }}:
           - job: UnitTests
             displayName: 'Unit tests'
             steps:
@@ -99,7 +111,7 @@ stages:
                   testRunTitle: '{{TEST_PROJECT}} unit'
                   failTaskOnFailedTests: true
 
-        - ${{ if parameters.securityScans }}:
+        - ${{ if or(parameters.securityScans, eq(variables['Build.Reason'], 'Schedule')) }}:
           - job: SecurityScans
             displayName: 'Security scans'
             steps:
@@ -153,7 +165,7 @@ stages:
   # =====================================================================================
   - stage: Image
     displayName: 'Image'
-    ${{ if or(parameters.tests, parameters.securityScans) }}:
+    ${{ if or(parameters.tests, parameters.securityScans, in(variables['Build.Reason'], 'Schedule', 'PullRequest')) }}:
       dependsOn: Checks
     ${{ else }}:
       dependsOn: []
@@ -203,7 +215,7 @@ stages:
               echo "Image history holds no licence key."
             displayName: 'No licence key in the image history'
 
-          - ${{ if parameters.securityScans }}:
+          - ${{ if or(parameters.securityScans, eq(variables['Build.Reason'], 'Schedule')) }}:
             - bash: |
                 set -euo pipefail
                 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$(trivyImage)" \
@@ -227,23 +239,24 @@ stages:
               displayName: 'Publish SBOM'
               condition: succeededOrFailed()
 
-          - task: Docker@2
-            displayName: 'Log in to the ACR'
-            inputs:
-              containerRegistry: $(dockerRegistryServiceConnection)
-              command: 'login'
+          - ${{ if ne(variables['Build.Reason'], 'Schedule') }}:
+            - task: Docker@2
+              displayName: 'Log in to the ACR'
+              inputs:
+                containerRegistry: $(dockerRegistryServiceConnection)
+                command: 'login'
 
-          - bash: |
-              set -euo pipefail
-              docker push "$(acrLoginServer)/$(imageRepository):$(imageVersion)"
-            displayName: 'docker push $(imageVersion)'
+            - bash: |
+                set -euo pipefail
+                docker push "$(acrLoginServer)/$(imageRepository):$(imageVersion)"
+              displayName: 'docker push $(imageVersion)'
 
   # =====================================================================================
   - stage: Deploy
     displayName: 'Deploy {{ENVIRONMENT}}'
     dependsOn: Image
     lockBehavior: runLatest
-    condition: and(succeeded(), eq(${{ parameters.deploy }}, true), eq(variables['Build.SourceBranch'], 'refs/heads/{{BRANCH}}'), ne(variables['Build.Reason'], 'PullRequest'))
+    condition: and(succeeded(), eq(${{ parameters.deploy }}, true), eq(variables['Build.SourceBranch'], 'refs/heads/{{BRANCH}}'), notIn(variables['Build.Reason'], 'PullRequest', 'Schedule'))
     variables:
       # PortainerUrl, PortainerEndpointId, PortainerApiKey (secret)
       - group: {{VARIABLE_GROUP}}

@@ -7,7 +7,7 @@ using {{APP_PROJECT}}.Hosting;
             .ConfigureWebHostDefaults(webBuilder => {
                 webBuilder.UseStartup<Startup>();
             });
-        // ... logging / telemetry registration of the app (in the worked example: UseSigNoz, UseSerilog) ...
+        // ... the app's own logging and telemetry registration ...
         hostBuilder.UseSecretFiles(SecretFiles.DefaultDirectory);
         return hostBuilder;
     }
