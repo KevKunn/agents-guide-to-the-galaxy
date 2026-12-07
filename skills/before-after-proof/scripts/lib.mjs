@@ -53,12 +53,27 @@ export function checkForSide(raw, sd) {
 
 const filled = s => typeof s === 'string' && s.trim() !== '';
 
+export function entryTextProblems(e) {
+  const p = [];
+  if (e.goal !== undefined && !filled(e.goal)) p.push('goal: must be a non-empty string');
+  if (e.changes !== undefined && (!Array.isArray(e.changes) || !e.changes.every(filled))) p.push('changes: must be a list of non-empty strings');
+  return p;
+}
+
+export function walkTexts(entry, walk) {
+  return {
+    goal: entry?.goal ?? walk?.goal ?? '',
+    changes: (entry?.changes ?? walk?.changes) || [],
+    overrides: ['goal', 'changes'].filter(k => entry?.[k] !== undefined),
+  };
+}
+
 export function validateWalk(w) {
   const p = [];
   if (!w.id || !/^[A-Za-z0-9._-]+$/.test(w.id)) p.push('id: required, letters, digits, . _ - only');
   if (!w.title) p.push('title: required');
   if (!filled(w.goal)) p.push('goal: required, what the change is meant to achieve on this screen, or that no change is intended');
-  if (w.changes !== undefined && (!Array.isArray(w.changes) || !w.changes.every(filled))) p.push('changes: must be a list of non-empty strings');
+  p.push(...entryTextProblems({ changes: w.changes }));
   if (!Array.isArray(w.steps) || !w.steps.length) p.push('steps: required, non-empty');
   const all = [...(w.setup ?? []).map((s, i) => [`setup[${i}]`, s]), ...(w.steps ?? []).map((s, i) => [`steps[${i}]`, s])];
   for (const [where, s] of all) {

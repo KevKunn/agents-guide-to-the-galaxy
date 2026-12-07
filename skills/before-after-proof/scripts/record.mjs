@@ -1,9 +1,9 @@
 // usage: node record.mjs --walk <walk.json> --side before|after --base <url> --out <dir>
-//        [--label <text>] [--dry] [--executable-path <exe>] [--headed]
+//        [--label <text>] [--texts=<json {goal, changes}>] [--dry] [--executable-path <exe>] [--headed]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, readJson, writeJson, stepKeys, forSide, launchChromium, validateWalk, checkForSide, SIDES, KINDS, OPS } from './lib.mjs';
+import { parseArgs, readJson, writeJson, stepKeys, forSide, launchChromium, validateWalk, entryTextProblems, walkTexts, checkForSide, SIDES, KINDS, OPS } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_VIEWPORT = { width: 1920, height: 1400 };
@@ -20,6 +20,11 @@ const side = args.side;
 const DRY = !!args.dry;
 const problems = validateWalk(walk);
 if (problems.length) { console.error(`walk ${walkFile} is invalid:\n  ${problems.join('\n  ')}`); process.exit(2); }
+let entry = {};
+try { entry = args.texts ? JSON.parse(args.texts) : {}; } catch { console.error('--texts must be JSON'); process.exit(2); }
+const entryProblems = entryTextProblems(entry);
+if (entryProblems.length) { console.error(`--texts is invalid:\n  ${entryProblems.join('\n  ')}`); process.exit(2); }
+const texts = walkTexts(entry, walk);
 
 const outDir = path.resolve(args.out);
 fs.rmSync(outDir, { recursive: true, force: true });
@@ -207,7 +212,7 @@ await browser.close();
 
 const failed = checks.filter(c => !c.ok);
 writeJson(path.join(outDir, 'steps.json'), {
-  walk: { id: walk.id, title: walk.title, description: walk.description ?? '', goal: walk.goal, changes: walk.changes ?? [], file: walkFile, steps: walk.steps.map((s, i) => ({ key: keys[i], caption: s.caption, only: s.only ?? null, writes: !!s.writes })) },
+  walk: { id: walk.id, title: walk.title, description: walk.description ?? '', ...texts, file: walkFile, steps: walk.steps.map((s, i) => ({ key: keys[i], caption: s.caption, only: s.only ?? null, writes: !!s.writes })) },
   side, label: args.label ?? side, base: args.base, viewport, dry: DRY, recordedAt: new Date(t0).toISOString(),
   playwright: info, video: 'video.webm', closeAt, steps: stepsOut,
 });

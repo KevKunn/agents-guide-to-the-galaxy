@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, readJson, exists, stepKeys } from './lib.mjs';
+import { parseArgs, readJson, exists, stepKeys, walkTexts } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
@@ -17,13 +17,20 @@ const readIf = f => { try { return exists(f) ? readJson(f) : null; } catch { ret
 
 const manifest = summary.manifest ? readIf(summary.manifest) : null;
 const manifestPkgs = new Map((manifest?.packages ?? []).map(p => [p.id, p]));
-const walkFiles = new Map();
+const entries = new Map();
 for (const p of manifest?.packages ?? []) for (const w of p.walks ?? []) {
-  const file = path.resolve(path.dirname(summary.manifest), typeof w === 'string' ? w : w.walk);
-  const cur = readIf(file);
-  if (cur?.id) walkFiles.set(`${p.id}/${cur.id}`, cur);
+  const spec = typeof w === 'string' ? { walk: w } : w;
+  const cur = readIf(path.resolve(path.dirname(summary.manifest), spec.walk));
+  if (cur?.id) entries.set(`${p.id}/${cur.id}`, { spec, cur });
 }
-const currentWalk = (key, recorded) => walkFiles.get(key) ?? (recorded?.file ? readIf(recorded.file) : null) ?? recorded ?? {};
+
+function currentTexts(key, recorded) {
+  const e = entries.get(key);
+  if (e) return walkTexts(e.spec, e.cur);
+  const file = recorded?.file ? readIf(recorded.file) : null;
+  const kept = Object.fromEntries((recorded?.overrides ?? []).map(k => [k, recorded[k]]));
+  return walkTexts(kept, file ?? recorded);
+}
 
 function sideData(dir) {
   const steps = readIf(path.join(dir, 'steps.json'));
@@ -56,14 +63,14 @@ const walks = summary.walks.map(w => {
   const keys = timeline ? timeline.steps.map(s => s.key) : stepKeys(walkInfo.steps ?? []);
   const captions = Object.fromEntries((walkInfo.steps ?? []).map(s => [s.key, s.caption]));
   const find = (side, k) => side?.steps.find(s => s.key === k) ?? null;
-  const cur = currentWalk(`${w.pkg}/${w.walk}`, walkInfo);
+  const texts = currentTexts(`${w.pkg}/${w.walk}`, walkInfo);
   return {
     pkg: w.pkg,
     id: w.walk,
     title: walkInfo.title ?? w.walk,
     description: walkInfo.description ?? '',
-    goal: cur.goal ?? '',
-    changes: Array.isArray(cur.changes) ? cur.changes : [],
+    goal: texts.goal,
+    changes: Array.isArray(texts.changes) ? texts.changes : [],
     afterOnly: !!w.afterOnly,
     video: w.render?.code === 0 ? w.render.video : null,
     renderNote: w.render?.code === 0 ? null : w.render?.error ?? w.render?.skipped ?? 'not rendered',

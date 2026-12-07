@@ -78,6 +78,7 @@ walk file, and reuse the walk for every later run.
 When change 2 builds on change 1, change 1's after recording **is** change 2's before recording:
 `{ "walk": "walks/x.json", "reuseBefore": "change-1" }`. Each state is recorded once and the chain stays consistent.
 Valid only when change 2's base is exactly change 1's tip with the same starting data; otherwise record fresh.
+Each package states its own `goal` and `changes` for a reused walk in its manifest entry.
 Details in `references/hosts-and-chaining.md`.
 
 ## Commands

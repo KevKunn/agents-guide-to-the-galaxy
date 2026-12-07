@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, readJson, writeJson, exists, run, limiter, validateWalk } from './lib.mjs';
+import { parseArgs, readJson, writeJson, exists, run, limiter, validateWalk, entryTextProblems, walkTexts } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2), ['dry', 'no-render', 'no-page']);
@@ -42,8 +42,10 @@ for (const pkg of M.packages ?? []) {
     const walk = readJson(walkFile);
     const invalid = validateWalk(walk);
     if (invalid.length) { problems.push(`${pkg.id}: walk ${walkFile} is invalid:\n  ${invalid.join('\n  ')}`); continue; }
+    const entryInvalid = entryTextProblems(spec);
+    if (entryInvalid.length) { problems.push(`${pkg.id}: manifest entry for ${spec.walk} is invalid:\n  ${entryInvalid.join('\n  ')}`); continue; }
     jobs.push({
-      pkg, walkFile, walk, id: walk.id, spec,
+      pkg, walkFile, walk, id: walk.id, spec, texts: walkTexts(spec, walk),
       afterOnly: !!spec.afterOnly,
       dir: path.join(outRoot, pkg.id, walk.id),
       cfg: { before: sideCfg('before'), after: sideCfg('after') },
@@ -78,6 +80,7 @@ async function recordSideJob(j, side) {
   }
   const cfg = j.cfg[side];
   const a = [path.join(HERE, 'record.mjs'), '--walk', j.walkFile, '--side', side, '--base', cfg.baseUrl, '--out', dir, '--label', cfg.label ?? side];
+  if (j.texts.overrides.length) a.push(`--texts=${JSON.stringify(Object.fromEntries(j.texts.overrides.map(k => [k, j.spec[k]])))}`);
   if (DRY) a.push('--dry');
   if (exePath) a.push('--executable-path', exePath);
   fs.mkdirSync(j.dir, { recursive: true });
@@ -105,6 +108,7 @@ async function reuseBefore(j) {
     const v = readJson(p);
     v.side = 'before';
     v.reusedFrom = src;
+    if (v.walk) Object.assign(v.walk, j.texts);
     writeJson(p, v);
   }
   return { ...readSide(dst), code: readSide(dst).ok ? 0 : 1, reused: rel(src) || src };
@@ -127,7 +131,7 @@ const tasks = selected.map(j => {
   return Promise.all([before, after]).then(async ([b, a]) => {
     const renderable = [a, ...(j.afterOnly ? [] : [b])].every(s => s && s.code >= 0 && s.code <= 1);
     const vid = render && renderable ? await renderJob(j) : { code: null, skipped: !render ? 'render off' : 'a side has no recording' };
-    const res = { pkg: j.pkg.id, walk: j.id, afterOnly: j.afterOnly, before: b, after: a, render: vid };
+    const res = { pkg: j.pkg.id, walk: j.id, afterOnly: j.afterOnly, goal: j.texts.goal, changes: j.texts.changes, before: b, after: a, render: vid };
     result.set(`${j.pkg.id}/${j.id}`, res);
     const fmt = s => !s ? '-' : s.notRequested ? 'not recorded' : s.code < 0 || s.code > 1 ? `ERROR (${s.error})` : `${s.ok ? 'ok' : 'DEVIATION'} ${s.passed}/${s.total}${s.reused ? ' reused' : ''}`;
     console.log(`${j.pkg.id}/${j.id}  before ${fmt(b)}  after ${fmt(a)}  ${vid.code === 0 ? 'video ' + vid.video : vid.code === null ? '(' + vid.skipped + ')' : 'RENDER FAILED: ' + vid.error}`);

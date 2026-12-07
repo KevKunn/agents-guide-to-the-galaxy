@@ -57,6 +57,7 @@ No-change walk (no `changes`):
 "goal": "No change intended. Regression check: product list and product detail look and work as before."
 ```
 
+A manifest walk entry may replace both for one package (`references/runner.md`); the walk file's texts are the default.
 Name removed things and steps that exist on one side only; otherwise the reviewer reads them as a bug.
 The review page reads both fields from the current walk file, so texts corrected after recording show after
 `build-page.mjs` without a new recording.

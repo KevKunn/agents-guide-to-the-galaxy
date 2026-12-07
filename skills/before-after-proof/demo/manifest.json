@@ -20,7 +20,12 @@
       "goal": "Phone numbers with letters are rejected before the request is sent.",
       "after": { "label": "demo-after-2" },
       "walks": [
-        { "walk": "walks/order-form.json", "reuseBefore": "change-1" },
+        {
+          "walk": "walks/order-form.json",
+          "reuseBefore": "change-1",
+          "goal": "No change intended on the happy path: a valid phone number is accepted and the request is sent as before.",
+          "changes": []
+        },
         { "walk": "walks/phone-validation.json", "afterOnly": true }
       ]
     }

@@ -21,7 +21,8 @@ Paths below are relative to the skill folder.
     { "id": "change-2", "title": "Change 2: validation",
       "after": { "label": "branch 9c8d7e6" },
       "walks": [
-        { "walk": "walks/order-form.json", "reuseBefore": "change-1" },
+        { "walk": "walks/order-form.json", "reuseBefore": "change-1",
+          "goal": "No change intended: a valid phone number still goes through.", "changes": [] },
         { "walk": "walks/phone-validation.json", "afterOnly": true },
         { "walk": "walks/other.json", "reuseBefore": { "dir": "../older-run/out/change-0/other/after" } }
       ] }
@@ -37,6 +38,9 @@ Paths below are relative to the skill folder.
   recording folder.
 - `afterOnly: true` records only the after side and renders a single-side video (new screens with no before).
 - `goal` (optional): what the package delivers; shown in the package header of the review page.
+- A walk entry in object form may carry `goal` and `changes`: they replace the walk file's texts for that package
+  (page, `run-summary.json`, recording). `"changes": []` means no visible change intended, whatever the walk file lists.
+  Entry `goal` must be a non-empty string, `changes` a list of non-empty strings.
 - Every walk file is validated before anything is recorded (missing `goal`, malformed `changes`, steps); exit code 2.
 
 ```
@@ -96,8 +100,8 @@ node scripts/postprod.mjs --single <dir> --out <file.mp4> [options]
 (template: `scripts/review-page.template.html`). One section per package (title, package goal, labels), one row per
 walk: first a "Goal" / "What to look at" block (the walk's `goal` and `changes`, or the no-change sentence), then the
 description, video, check results per side, approve/reject and a comment per row, and collapsible step screenshot
-pairs (click a picture to enlarge, "play from" to jump the video). Goals and changes come from the current walk
-files and manifest (the manifest path is in `run-summary.json`), falling back to the copy stored in the recording;
+pairs (click a picture to enlarge, "play from" to jump the video). Goals and changes come, in this order, from the
+manifest entry, the current walk file (the manifest path is in `run-summary.json`) and the copy stored in the recording;
 after editing those texts, rerun only `build-page.mjs`. Decisions live in the browser's localStorage; "Copy decisions"
 puts plain text on the clipboard for the chat. Theme: system, light or dark.
 
