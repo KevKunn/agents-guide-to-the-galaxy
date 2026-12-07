@@ -128,6 +128,9 @@ function compare(kind, c, a) {
 async function runChecks(page, list, stepIndex, caption) {
   for (const raw of list ?? []) {
     const c = forSide(raw, side);
+    const over = raw[side] ?? {};
+    const overKind = KINDS.find(k => k in over);
+    if (overKind) for (const k of [...KINDS, ...OPS]) if (!(k in over)) delete c[k];
     const kind = KINDS.find(k => k in c);
     const target = kind === 'url' ? null : c[kind];
     const op = OPS.find(o => o in c) ?? kind;

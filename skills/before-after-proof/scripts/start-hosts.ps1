@@ -65,9 +65,13 @@ $err = Join-Path $StateDir "$Name.err.log"
 $saved = @{}
 foreach ($k in $vars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $vars[$k]) }
 try {
-  $startArgs = @{ FilePath = $file; WorkingDirectory = $Source; RedirectStandardOutput = $log; RedirectStandardError = $err; PassThru = $true; WindowStyle = 'Hidden' }
-  if ($argList.Count) { $startArgs.ArgumentList = $argList }
-  $proc = Start-Process @startArgs
+  # Started through the shell so the host does not inherit the caller's output pipe (a caller reading it would never return).
+  $psi = [Diagnostics.ProcessStartInfo]::new('cmd.exe')
+  $psi.Arguments = "/d /s /c `"`"$file`" $($argList -join ' ') > `"$log`" 2> `"$err`"`""
+  $psi.WorkingDirectory = $Source
+  $psi.UseShellExecute = $true
+  $psi.WindowStyle = 'Hidden'
+  $proc = [Diagnostics.Process]::Start($psi)
 } finally {
   foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
 }
@@ -82,7 +86,10 @@ while ((Get-Date) -lt $deadline) {
 }
 if (-not $ready) {
   $tail = (Get-Content $log, $err -Tail 15 -ErrorAction SilentlyContinue) -join "`n"
-  if (-not $proc.HasExited -and (Get-CommandLine $proc.Id)) { Stop-Process -Id $proc.Id -Force -Confirm:$false }
+  if (-not $proc.HasExited -and (Get-CommandLine $proc.Id)) {
+    Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false }
+    Stop-Process -Id $proc.Id -Force -Confirm:$false -ErrorAction SilentlyContinue
+  }
   throw "host '$Name' did not become ready (pattern '$ReadyPattern', exited: $($proc.HasExited)). Last output:`n$tail"
 }
 

@@ -71,7 +71,7 @@ async function recordSideJob(j, side) {
   const dir = path.join(j.dir, side);
   if (!recordSide(side)) {
     const prev = readSide(dir);
-    return prev ? { ...prev, code: prev.ok ? 0 : 1, reused: 'previous recording' } : { code: -1, error: `no previous ${side} recording in ${dir}` };
+    return prev ? { ...prev, code: prev.ok ? 0 : 1, reused: 'previous recording' } : { code: -1, notRequested: true, error: `no previous ${side} recording in ${dir}` };
   }
   const cfg = j.cfg[side];
   const a = [path.join(HERE, 'record.mjs'), '--walk', j.walkFile, '--side', side, '--base', cfg.baseUrl, '--out', dir, '--label', cfg.label ?? side];
@@ -126,7 +126,7 @@ const tasks = selected.map(j => {
     const vid = render && renderable ? await renderJob(j) : { code: null, skipped: !render ? 'render off' : 'a side has no recording' };
     const res = { pkg: j.pkg.id, walk: j.id, afterOnly: j.afterOnly, before: b, after: a, render: vid };
     result.set(`${j.pkg.id}/${j.id}`, res);
-    const fmt = s => !s ? '-' : s.code < 0 || s.code > 1 ? `ERROR (${s.error})` : `${s.ok ? 'ok' : 'DEVIATION'} ${s.passed}/${s.total}${s.reused ? ' reused' : ''}`;
+    const fmt = s => !s ? '-' : s.notRequested ? 'not recorded' : s.code < 0 || s.code > 1 ? `ERROR (${s.error})` : `${s.ok ? 'ok' : 'DEVIATION'} ${s.passed}/${s.total}${s.reused ? ' reused' : ''}`;
     console.log(`${j.pkg.id}/${j.id}  before ${fmt(b)}  after ${fmt(a)}  ${vid.code === 0 ? 'video ' + vid.video : vid.code === null ? '(' + vid.skipped + ')' : 'RENDER FAILED: ' + vid.error}`);
     return res;
   });
@@ -155,5 +155,5 @@ if (!args['no-page']) {
   console.log(pageFailed ? `page build failed: ${r.out.trim()}` : r.out.trim());
 }
 
-const failed = all.some(r => [r.before, r.after].some(s => s && s.code !== 0) || (r.render.code !== null && r.render.code !== 0));
+const failed = all.some(r => [r.before, r.after].some(s => s && s.code !== 0 && !s.notRequested) || (r.render.code !== null && r.render.code !== 0));
 process.exit(failed || pageFailed ? 1 : 0);

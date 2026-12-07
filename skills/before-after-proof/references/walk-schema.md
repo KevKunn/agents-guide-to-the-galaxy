@@ -86,6 +86,11 @@ Each check has exactly one kind key; its value is the selector (or the URL check
 Operators: `equals`, `contains`, `matches` (regular expression), `atLeast`, `atMost`.
 Optional per check: `label` (text shown on the end card and page), `timeoutMs`, and `before`/`after`
 overrides, e.g. `{ "text": "label[for=email]", "equals": "Email", "after": { "equals": "E-mail address" } }`.
+An override may name a different kind; it then replaces the check's kind and operator for that side:
+`{ "visible": "#invoice", "after": { "hidden": "#invoice" } }`.
+
+`text` reads innerText, which follows CSS `text-transform`: a heading styled uppercase compares as uppercase.
+In grids that put hidden accessibility text into a cell, match with `>> text="X"` instead of `:text-is("X")`.
 
 Checks poll every 200 ms until they pass or time out, so a check right after a click waits for the app.
 Time spent waiting in a step (action plus checks) is what post-production may speed up.
