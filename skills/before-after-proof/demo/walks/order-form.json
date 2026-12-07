@@ -1,0 +1,54 @@
+{
+  "id": "order-form",
+  "title": "Order request with phone number",
+  "description": "The form gains a Phone field and the Email label is renamed; sending still confirms request #1001.",
+  "viewport": { "width": 1280, "height": 900 },
+  "holdMs": 1000,
+  "steps": [
+    {
+      "caption": "Open the order form",
+      "action": "goto",
+      "value": "/",
+      "expect": [{ "visible": "h1" }, { "text": "h1", "equals": "Order request" }]
+    },
+    { "caption": "Enter the name", "action": "type", "target": "#name", "value": "Ada Example", "delayMs": 40 },
+    {
+      "caption": "The e-mail field label",
+      "action": "hover",
+      "target": "#email",
+      "expect": [{ "text": "label[for=email]", "equals": "Email", "after": { "equals": "E-mail address" } }]
+    },
+    { "caption": "Enter the e-mail address", "action": "fill", "target": "#email", "value": "ada@example.test" },
+    {
+      "caption": "Enter a phone number (new field)",
+      "only": "after",
+      "action": "fill",
+      "target": "#phone",
+      "value": "+43 1 234 567",
+      "expect": [{ "value": "#phone", "equals": "+43 1 234 567" }]
+    },
+    {
+      "caption": "Choose the product",
+      "action": "select",
+      "target": "#product",
+      "value": "Desk lamp",
+      "expect": [{ "value": "#product", "equals": "lamp" }]
+    },
+    { "caption": "Set the quantity to 2", "action": "fill", "target": "#qty", "value": "2" },
+    {
+      "caption": "Send the request",
+      "action": "click",
+      "target": "button[type=submit]",
+      "writes": true,
+      "holdMs": 300,
+      "expect": [{ "visible": "#saving" }]
+    },
+    {
+      "caption": "Confirmation shows request #1001",
+      "action": "waitFor",
+      "target": "#done",
+      "holdMs": 2000,
+      "expect": [{ "text": "#done", "contains": "Request #1001" }, { "hidden": "#saving" }]
+    }
+  ]
+}

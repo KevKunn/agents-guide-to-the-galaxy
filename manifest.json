@@ -3,10 +3,6 @@
   "repositoryId": "agents-guide-to-the-galaxy",
   "skills": [
     {
-      "name": "ask-matt",
-      "agents": []
-    },
-    {
       "name": "break-it-down",
       "agents": [
         "codex",
@@ -36,13 +32,6 @@
     },
     {
       "name": "create-digest",
-      "agents": [
-        "codex",
-        "claude"
-      ]
-    },
-    {
-      "name": "diagnose",
       "agents": [
         "codex",
         "claude"
@@ -84,10 +73,6 @@
       ]
     },
     {
-      "name": "handoff",
-      "agents": []
-    },
-    {
       "name": "learning-expedition",
       "agents": [
         "codex",
@@ -100,38 +85,6 @@
         "codex",
         "claude"
       ]
-    },
-    {
-      "name": "prm-business-objects",
-      "agents": [
-        "codex",
-        "claude"
-      ]
-    },
-    {
-      "name": "prm-stateworkflow",
-      "agents": [
-        "codex",
-        "claude"
-      ]
-    },
-    {
-      "name": "prm-xaf-blazor-ui",
-      "agents": [
-        "codex",
-        "claude"
-      ]
-    },
-    {
-      "name": "prm-xaf-model",
-      "agents": [
-        "codex",
-        "claude"
-      ]
-    },
-    {
-      "name": "prototype",
-      "agents": []
     },
     {
       "name": "sanitize-doc",
@@ -148,10 +101,6 @@
       ]
     },
     {
-      "name": "setup-matt-pocock-skills",
-      "agents": []
-    },
-    {
       "name": "sql-lookup",
       "agents": [
         "codex",
@@ -166,36 +115,33 @@
       ]
     },
     {
-      "name": "tdd",
-      "agents": []
+      "name": "papercuts",
+      "agents": [
+        "claude",
+        "codex"
+      ]
     },
     {
-      "name": "teach",
-      "agents": []
+      "agents": [
+        "claude"
+      ],
+      "name": "before-after-proof"
     },
     {
-      "name": "to-issues",
-      "agents": []
+      "agents": [],
+      "name": "clockify"
     },
     {
-      "name": "to-prd",
-      "agents": []
+      "agents": [],
+      "name": "migration-rules"
     },
     {
-      "name": "wayfinder",
-      "agents": []
+      "agents": [],
+      "name": "old-new-review"
     },
     {
-      "name": "write-a-skill",
-      "agents": []
-    },
-    {
-      "name": "writing-great-skills",
-      "agents": []
-    },
-    {
-      "name": "zoom-out",
-      "agents": []
+      "agents": [],
+      "name": "ui-sweep"
     }
   ],
   "legacyCopies": [

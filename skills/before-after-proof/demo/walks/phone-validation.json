@@ -1,0 +1,18 @@
+{
+  "id": "phone-validation",
+  "title": "Phone number validation",
+  "description": "Letters in the new Phone field show an error; a valid number clears it.",
+  "steps": [
+    { "caption": "Open the order form", "action": "goto", "value": "/", "expect": [{ "visible": "#phone" }] },
+    { "caption": "Type letters into Phone", "action": "type", "target": "#phone", "value": "call me", "delayMs": 50 },
+    {
+      "caption": "Leaving the field shows the error",
+      "action": "press",
+      "target": "#phone",
+      "value": "Tab",
+      "expect": [{ "visible": "#phone-error" }, { "text": "#phone-error", "contains": "digits" }]
+    },
+    { "caption": "Enter a valid number", "action": "fill", "target": "#phone", "value": "+43 664 1234567" },
+    { "caption": "The error is gone", "action": "press", "target": "#phone", "value": "Tab", "expect": [{ "hidden": "#phone-error" }] }
+  ]
+}

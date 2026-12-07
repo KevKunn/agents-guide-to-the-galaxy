@@ -3,7 +3,7 @@
 Don't panic. There's a skill for that.
 
 A personal, version-controlled home for AI agent skills used by Codex and Claude
-Code. It currently contains 33 canonical skills and a Windows installer that
+Code. It currently contains 22 canonical skills and a Windows installer that
 links selected skills into each agent's discovery folder.
 
 ## Get started

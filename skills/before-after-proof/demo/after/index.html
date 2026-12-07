@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order request</title>
+<style>
+  body { margin: 0; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; background: #eef1f5; color: #1b2330; }
+  header { background: #1f3b63; color: #fff; padding: 18px 40px; font-size: 22px; font-weight: 600; }
+  main { max-width: 760px; margin: 40px auto; background: #fff; border-radius: 10px; padding: 32px 40px; box-shadow: 0 2px 8px #0002; }
+  h1 { margin: 0 0 24px; font-size: 30px; }
+  .row { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; margin-bottom: 18px; }
+  label { font-weight: 600; }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid #b8c0cc; border-radius: 6px; }
+  button { font: inherit; padding: 10px 24px; background: #1f5fbf; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  .error { grid-column: 2; color: #b3261e; font-size: 15px; margin-top: -12px; }
+  #saving, #done { margin-top: 20px; padding: 14px 18px; border-radius: 6px; }
+  #saving { background: #fff6dc; }
+  #done { background: #e3f5e8; color: #1f6b3a; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>Demo shop</header>
+<main>
+  <h1>Order request</h1>
+  <form id="f">
+    <div class="row"><label for="name">Name</label><input id="name" required></div>
+    <div class="row"><label for="email">E-mail address</label><input id="email" type="email" required></div>
+    <div class="row"><label for="phone">Phone</label><input id="phone" type="tel">
+      <div class="error" id="phone-error" hidden>Use digits, spaces and a leading + only.</div></div>
+    <div class="row"><label for="product">Product</label>
+      <select id="product"><option value="">Choose</option><option value="lamp">Desk lamp</option><option value="chair">Office chair</option></select></div>
+    <div class="row"><label for="qty">Quantity</label><input id="qty" type="number" min="1" value="1"></div>
+    <button type="submit">Send request</button>
+  </form>
+  <div id="saving" hidden>Saving the request ...</div>
+  <div id="done" hidden></div>
+</main>
+<script>
+  const phone = document.getElementById('phone');
+  phone.addEventListener('blur', () => {
+    document.getElementById('phone-error').hidden = phone.value === '' || /^\+?[0-9 ]+$/.test(phone.value);
+  });
+  document.getElementById('f').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('saving').hidden = false;
+    setTimeout(() => {
+      document.getElementById('saving').hidden = true;
+      const done = document.getElementById('done');
+      done.textContent = `Thank you, ${document.getElementById('name').value}. Request #1001 received.`;
+      done.hidden = false;
+    }, 3000);
+  });
+</script>
+</body>
+</html>

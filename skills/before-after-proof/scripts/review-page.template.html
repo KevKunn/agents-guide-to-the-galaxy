@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --ink: #18202c; --muted: #5d6878; --line: #dde2ea;
+    --before: #b8621a; --after: #1c8a4c; --ok: #1c8a4c; --fail: #c0362c; --accent: #1f5fbf; --chip: #eef1f5;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #12161d; --card: #1b212b; --ink: #e6ebf2; --muted: #9aa6b6; --line: #2c3442;
+    --before: #f0a050; --after: #5ccf8a; --ok: #5ccf8a; --fail: #ff7a7a; --accent: #7fb0ff; --chip: #252d39;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12161d; --card: #1b212b; --ink: #e6ebf2; --muted: #9aa6b6; --line: #2c3442;
+      --before: #f0a050; --after: #5ccf8a; --ok: #5ccf8a; --fail: #ff7a7a; --accent: #7fb0ff; --chip: #252d39;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header.top { position: sticky; top: 0; z-index: 5; display: flex; gap: 16px; align-items: center; padding: 12px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header.top h1 { font-size: 19px; margin: 0; flex: 1; }
+  .counts { color: var(--muted); }
+  button, select { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button.primary { background: #1f5fbf; color: #fff; border-color: #1f5fbf; }
+  main { max-width: 1500px; margin: 0 auto; padding: 20px 28px 80px; }
+  section.pkg > h2 { margin: 28px 0 4px; font-size: 22px; }
+  .pkg-meta { color: var(--muted); margin-bottom: 12px; }
+  .before-c { color: var(--before); font-weight: 600; }
+  .after-c { color: var(--after); font-weight: 600; }
+  article.walk { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 14px 0; }
+  article.walk.approved { border-left: 5px solid var(--ok); }
+  article.walk.rejected { border-left: 5px solid var(--fail); }
+  .walk-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .walk-head h3 { margin: 0; font-size: 18px; }
+  .walk-id { font-family: Consolas, monospace; color: var(--muted); font-size: 13px; }
+  .desc { margin: 4px 0 12px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; background: var(--chip); }
+  .badge.ok { color: var(--ok); } .badge.fail { color: var(--fail); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr); gap: 20px; }
+  video { width: 100%; border-radius: 6px; background: #000; display: block; }
+  .novideo { padding: 30px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; }
+  .side-sum { margin: 0 0 10px; }
+  .side-sum .err { color: var(--fail); white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13px; }
+  .checks { font-family: Consolas, monospace; font-size: 12.5px; margin: 4px 0 0; padding: 0; list-style: none; max-height: 200px; overflow: auto; }
+  .checks li.fail { color: var(--fail); }
+  .decide { display: flex; gap: 8px; margin-top: 12px; }
+  .decide button.on.approve { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .decide button.on.reject { background: var(--fail); color: #fff; border-color: var(--fail); }
+  textarea { width: 100%; min-height: 70px; margin-top: 8px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  details.pairs { margin-top: 14px; }
+  details.pairs summary { cursor: pointer; color: var(--accent); }
+  .pair { display: grid; grid-template-columns: 220px 1fr 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .pair .cap { font-weight: 600; }
+  .pair .cap a { color: var(--accent); cursor: pointer; font-weight: 400; font-size: 13px; display: block; }
+  .pair img { width: 100%; border: 1px solid var(--line); border-radius: 4px; cursor: zoom-in; display: block; }
+  .pair .missing { padding: 24px 10px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; font-size: 13px; }
+  .pair .lbl { font-size: 12px; margin-bottom: 2px; }
+  .fastmark { color: #c79400; font-size: 12px; }
+  #lightbox { position: fixed; inset: 0; background: #000d; display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  #lightbox img { max-width: 96vw; max-height: 94vh; }
+  #toast { position: fixed; bottom: 20px; right: 24px; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 6px; display: none; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .pair { grid-template-columns: 1fr 1fr; } .pair .cap { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title"></h1>
+  <span class="counts" id="counts"></span>
+  <select id="theme" title="Theme"><option value="system">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <button class="primary" id="copy">Copy decisions</button>
+</header>
+<main id="main"></main>
+<div id="lightbox"><img alt=""></div>
+<div id="toast"></div>
+<script>
+const DATA = /*DATA*/null;
+const store = JSON.parse(localStorage.getItem(DATA.storageKey) || '{}');
+const save = () => localStorage.setItem(DATA.storageKey, JSON.stringify(store));
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k);
+  return e;
+};
+
+const themeSel = document.getElementById('theme');
+const applyTheme = t => { if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; };
+themeSel.value = localStorage.getItem('before-after-proof:theme') || 'system';
+applyTheme(themeSel.value);
+themeSel.onchange = () => { localStorage.setItem('before-after-proof:theme', themeSel.value); applyTheme(themeSel.value); };
+
+document.getElementById('title').textContent = DATA.title + (DATA.dry ? ' (dry run)' : '');
+document.title = DATA.title;
+const lightbox = document.getElementById('lightbox');
+lightbox.onclick = () => { lightbox.style.display = 'none'; };
+const zoom = src => { lightbox.querySelector('img').src = src; lightbox.style.display = 'flex'; };
+
+function sideSummary(name, s) {
+  if (!s) return el('div', { class: 'side-sum' }, el('span', { class: name + '-c', text: name === 'before' ? 'Before' : 'After' }), ' no recording');
+  const badge = el('span', { class: 'badge ' + (s.ok ? 'ok' : 'fail'), text: s.ok ? `${s.passed} of ${s.total} checks passed` : `Deviation (${s.passed} of ${s.total} passed)` });
+  const checks = el('ul', { class: 'checks' }, s.checks.map(c => el('li', { class: c.ok ? '' : 'fail', text: `${c.ok ? 'ok   ' : 'FAIL '}${c.text}` })));
+  return el('div', { class: 'side-sum' },
+    el('div', {}, el('span', { class: name + '-c', text: (name === 'before' ? 'Before: ' : 'After: ') + s.label }), ' ', badge),
+    s.reusedFrom ? el('div', { class: 'desc', text: 'reused from ' + s.reusedFrom }) : null,
+    s.error ? el('div', { class: 'err', text: s.error }) : null,
+    el('details', {}, el('summary', { text: 'checks' }), checks));
+}
+
+function shot(name, p, w) {
+  if (p && p.shot) return el('div', {}, el('div', { class: 'lbl ' + name + '-c', text: name }), el('img', { src: p.shot, loading: 'lazy', alt: `${name}: ${p.caption}`, onclick: () => zoom(p.shot) }));
+  const why = !w[name] ? 'No recording' : !p ? 'Not in this version' : p.skipped === 'dry' ? 'Skipped in the dry run' : p.skipped === 'aborted' ? 'Not reached: the run stopped earlier' : 'Not in this version';
+  return el('div', {}, el('div', { class: 'lbl ' + name + '-c', text: name }), el('div', { class: 'missing', text: why }));
+}
+
+function walkRow(w) {
+  const key = `${w.pkg}/${w.id}`;
+  const st = store[key] || (store[key] = { decision: null, comment: '' });
+  const video = w.video ? el('video', { src: w.video, controls: '', preload: 'metadata' }) : el('div', { class: 'novideo', text: 'No video: ' + w.renderNote });
+  const art = el('article', { class: 'walk', id: key });
+  const mark = () => { art.classList.toggle('approved', st.decision === 'approved'); art.classList.toggle('rejected', st.decision === 'rejected'); updateCounts(); };
+  const btn = (cls, label, val) => {
+    const b = el('button', { class: cls + (st.decision === val ? ' on' : ''), text: label, onclick: () => {
+      st.decision = st.decision === val ? null : val; save();
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+      if (st.decision) b.classList.add('on');
+      mark();
+    } });
+    return b;
+  };
+  const comment = el('textarea', { placeholder: 'Comment' });
+  comment.value = st.comment;
+  comment.oninput = () => { st.comment = comment.value; save(); };
+  const seek = t => { if (video.tagName === 'VIDEO' && t != null) { video.currentTime = t; video.play(); video.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+  const pairs = el('details', { class: 'pairs' }, el('summary', { text: `Step screenshots (${w.pairs.length})` }),
+    w.pairs.map((p, i) => el('div', { class: 'pair' },
+      el('div', { class: 'cap' }, `${i + 1}. ${p.caption}`,
+        p.fast ? el('div', { class: 'fastmark', text: 'idle time sped up in the video' }) : null,
+        p.t != null && w.video ? el('a', { text: `play from ${p.t.toFixed(1)} s`, onclick: () => seek(p.t) }) : null),
+      w.afterOnly ? null : shot('before', p.before, w), shot('after', p.after, w))));
+  if (w.afterOnly) pairs.querySelectorAll('.pair').forEach(x => { x.style.gridTemplateColumns = '220px 1fr'; });
+  art.append(
+    el('div', { class: 'walk-head' }, el('h3', { text: w.title }), el('span', { class: 'walk-id', text: key }),
+      w.afterOnly ? el('span', { class: 'badge', text: 'after only' }) : null),
+    el('div', { class: 'desc', text: w.description }),
+    el('div', { class: 'grid' }, video,
+      el('div', {}, w.afterOnly ? null : sideSummary('before', w.before), sideSummary('after', w.after),
+        el('div', { class: 'decide' }, btn('approve', 'Approve', 'approved'), btn('reject', 'Reject', 'rejected')), comment)),
+    pairs);
+  mark();
+  return art;
+}
+
+const main = document.getElementById('main');
+for (const p of DATA.packages) {
+  main.append(el('section', { class: 'pkg' },
+    el('h2', { text: p.title }),
+    el('div', { class: 'pkg-meta' }, p.description ? p.description + ' ' : '',
+      el('span', { class: 'before-c', text: 'Before: ' + (p.before.label || '-') }), ' / ', el('span', { class: 'after-c', text: 'After: ' + (p.after.label || '-') })),
+    p.walks.map(walkRow)));
+}
+
+function updateCounts() {
+  const all = DATA.packages.flatMap(p => p.walks.map(w => store[`${w.pkg}/${w.id}`] || {}));
+  const a = all.filter(s => s.decision === 'approved').length, r = all.filter(s => s.decision === 'rejected').length;
+  document.getElementById('counts').textContent = `${all.length} walks: ${a} approved, ${r} rejected, ${all.length - a - r} open`;
+}
+updateCounts();
+
+document.getElementById('copy').onclick = async () => {
+  const lines = [DATA.title, ''];
+  for (const p of DATA.packages) {
+    lines.push(`${p.title} (before: ${p.before.label || '-'}, after: ${p.after.label || '-'})`);
+    for (const w of p.walks) {
+      const s = store[`${w.pkg}/${w.id}`] || {};
+      const checks = [w.before, w.after].filter(Boolean).map(x => `${x.passed}/${x.total}${x.ok ? '' : ' DEVIATION'}`).join(' | ');
+      lines.push(`- ${w.pkg}/${w.id} "${w.title}": ${(s.decision || 'open').toUpperCase()} [checks ${checks}]${s.comment ? ' -- ' + s.comment.replace(/\s*\n\s*/g, ' / ') : ''}`);
+    }
+    lines.push('');
+  }
+  const text = lines.join('\n').trim() + '\n';
+  try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const toast = document.getElementById('toast');
+  toast.textContent = 'Decisions copied as plain text';
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 1800);
+};
+</script>
+</body>
+</html>

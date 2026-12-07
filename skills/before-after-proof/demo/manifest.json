@@ -1,0 +1,26 @@
+{
+  "title": "Demo: order form changes",
+  "outRoot": "out",
+  "recordConcurrency": 1,
+  "renderConcurrency": 2,
+  "before": { "label": "demo-before", "baseUrl": "http://localhost:8181" },
+  "after": { "label": "demo-after", "baseUrl": "http://localhost:8182" },
+  "packages": [
+    {
+      "id": "change-1",
+      "title": "Change 1: phone field",
+      "description": "Adds a Phone field and renames the Email label.",
+      "walks": ["walks/order-form.json"]
+    },
+    {
+      "id": "change-2",
+      "title": "Change 2: phone validation",
+      "description": "Chained on change 1: its after recording is this change's before recording.",
+      "after": { "label": "demo-after-2" },
+      "walks": [
+        { "walk": "walks/order-form.json", "reuseBefore": "change-1" },
+        { "walk": "walks/phone-validation.json", "afterOnly": true }
+      ]
+    }
+  ]
+}
