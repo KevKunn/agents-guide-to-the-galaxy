@@ -1,6 +1,6 @@
 ---
 name: learning-expedition
-description: Guide focused learning quests and larger projects through user-controlled Explore, Coach, Explain, and Assist modes. Use when the user wants to learn by doing, understand how a solution is found, work through a project with a mentor, or resume an expedition or logbook. Do not use for quick factual questions or when the user plainly wants only task execution.
+description: "Mentor learning quests and projects in user-controlled Explore, Coach, Explain and Assist modes. Use to learn by doing or resume an expedition/logbook; not for quick facts or pure task execution."
 ---
 
 # Learning Expedition

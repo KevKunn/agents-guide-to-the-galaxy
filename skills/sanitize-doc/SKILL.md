@@ -1,6 +1,6 @@
 ---
 name: sanitize-doc
-description: Sanitize a written feature documentation file (doc_*.md) for committing - removes anything that could reflect poorly on the author: development-process history (mistakes, failed attempts, misdiagnoses, reverted approaches, blame), all warnings, caveats and limitations about the feature itself, references to external design docs (resources/*.md), and "open questions / deferred / future work / known limitations" sections. Produces a new <name>_sanitized.md file next to the original; the original is never modified. Use when the user asks to "sanitize the doc", "clean up the doc for commit", "remove embarrassing details", or invokes /sanitize-doc <file>.
+description: "Make a commit-ready copy of a doc_*.md: strip process history, caveats, limitations, external design-doc references and open-questions sections into <name>_sanitized.md; original untouched. Use for 'sanitize the doc', 'clean up the doc for commit', or /sanitize-doc."
 ---
 
 # Sanitize Doc

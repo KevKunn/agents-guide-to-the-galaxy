@@ -1,6 +1,6 @@
 ---
 name: sql-lookup
-description: Run READ-ONLY SQL lookups against the PRM app database (SQL Server / LocalDB) via a haiku subagent, returning a concise result — never raw sqlcmd logs in the main context. Discovers the connection from appsettings, defaults to read-only (writes/DDL require explicit user confirmation). Use when the user asks to "check if a column/table exists in the db", "did the migration run / were the columns created", "run a SQL query", "query the PRM database", "verify the schema", or invokes /sql-lookup.
+description: "Read-only SQL lookups against the PRM database (SQL Server/LocalDB) via a haiku subagent, returning only the result; writes need explicit confirmation. Use for 'does this column/table exist', 'did the migration run', 'query the PRM db', or /sql-lookup."
 ---
 
 # SQL Lookup

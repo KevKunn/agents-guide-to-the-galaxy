@@ -1,6 +1,6 @@
 ---
 name: dx-lookup
-description: Query DevExpress/XAF/XPO/Blazor API docs via the devexpress-mcp-proxy agent. Returns concise, actionable findings — properties, events, method signatures, supported options. Use when user asks "does DevExpress support X", "what options does DX component Y have", "is there a DX method for Z", "check DX API", or when reviewing/writing XAF/XPO/Blazor code that touches DevExpress components and API validation is needed. Also use proactively when writing or reviewing code that uses DevExpress APIs to verify method fitness before committing.
+description: "Look up DevExpress/XAF/XPO/Blazor API docs via the devexpress-mcp-proxy agent and return concise findings. Use for 'does DevExpress support X', 'check DX API', and proactively to verify DX API use when writing or reviewing code."
 ---
 
 # DevExpress Lookup

@@ -1,6 +1,6 @@
 ---
 name: playwright-agent
-description: Drive a running web app via the Playwright MCP during development (manual verification, bug repro, DOM exploration, UI smoke-tests) without flooding the main context window. Two levers — context-saving snapshot/evaluate tricks, and delegating click-storms to cheaper-model subagents that return only the verdict. Use when about to use Playwright MCP (mcp__playwright__browser_*) to inspect or interact with a live app, verify a UI change, reproduce a bug in the browser, or smoke-test a flow. NOT for authoring headless CI tests.
+description: "Drive a running web app via Playwright MCP (verification, bug repro, smoke tests) without flooding context, delegating click-storms to cheaper subagents. Use before any mcp__playwright__browser_* work; not for CI test authoring."
 ---
 
 # Playwright via AI Agents

@@ -1,6 +1,6 @@
 ---
 name: convention-dx-review
-description: Review code-quality of current git changes (or specified files/module) against the local coding conventions AND DevExpress/XAF/XPO API fitness. Fans out convention checks to non-haiku subagents and DevExpress MCP checks to haiku subagents, then reports findings without committing. Use when the user asks to "check code quality", "review against conventions", "check DevExpress API usage / method fitness", or before committing PRM/XAF changes.
+description: "Review current git changes (or given files) against local coding conventions and DevExpress/XAF/XPO API fitness via subagents; reports findings, no commit. Use for 'check code quality', 'review against conventions', 'check DX API usage', or before committing PRM/XAF changes."
 ---
 
 # Convention + DevExpress API Review

@@ -1,6 +1,6 @@
 ---
 name: create-digest
-description: Upload a finished Markdown research report to the user's Notion "Reading Material" database, so the user can read it on a phone without opening an AI chat. Use when the user says "upload this to notion", "save this to reading material", "put this in my reading list", "read this later", or invokes /create-digest [path].
+description: "Upload a finished Markdown report to the user's Notion 'Reading Material' database. Use for 'upload this to notion', 'save to reading material', 'read this later', or /create-digest."
 ---
 
 # create-digest

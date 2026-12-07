@@ -1,6 +1,6 @@
 ---
 name: sql-pipe-lookup
-description: Run READ-ONLY SQL lookups against a local app database (SQL Server / LocalDB) via a haiku subagent, returning a concise result — never raw sqlcmd logs in the main context. Discovers the connection from appsettings or Web.config, and includes the named-pipe fallback for when "(localdb)\mssqllocaldb" is unreachable ("SQL Server process failed to start", "Login timeout expired", State reported as Stopped). Use when the user asks to "check if a column/table exists in the db", "did the migration run / were the columns created", "run a SQL query", "query the PRM/WwReportDb database", "verify the schema", when a LocalDB connection fails or LocalDB looks broken, or invokes /sql-pipe-lookup.
+description: "Read-only SQL lookups against a local SQL Server/LocalDB app database via a haiku subagent, with a named-pipe fallback when (localdb)\\mssqllocaldb is unreachable. Use for schema/migration checks, PRM/WwReportDb queries, broken LocalDB connections, or /sql-pipe-lookup."
 ---
 
 # SQL Pipe Lookup

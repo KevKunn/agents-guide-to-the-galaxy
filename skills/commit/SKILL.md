@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Create git commits the way this user prefers, in any repository — a single Conventional Commits subject line (no body, no AI/co-author trailer), selective staging of only the files that belong to the change, and never discarding unstaged work to exclude it. Use when the user asks to commit changes, make a commit, or stage and commit.
+description: "Commit the user's way: one Conventional Commits subject line, no body or trailer, stage only the change's files, never discard unstaged work. Use when asked to commit or stage and commit."
 ---
 
 # Commit changes

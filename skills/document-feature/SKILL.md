@@ -1,6 +1,6 @@
 ---
 name: document-feature
-description: Write developer documentation for a feature implemented in the current repository, grounded in the codebase as ground truth plus ClaudeSessionSummaries/ for design rationale. Produces a single doc_<feature_name>.md in the working directory with a fixed structure (Overview, Architecture, Usage, Pitfalls) using correct DevExpress/XAF terminology. Use when the user asks to "document the X feature", "write docs for X", "write developer documentation", or invokes /document-feature <feature name>.
+description: "Write developer docs for a feature in the current repo (code plus ClaudeSessionSummaries/) as doc_<feature>.md with Overview, Architecture, Usage, Pitfalls. Use for 'document the X feature', 'write docs for X', or /document-feature."
 ---
 
 # Document Feature

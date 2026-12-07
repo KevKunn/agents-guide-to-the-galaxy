@@ -1,6 +1,6 @@
 ---
 name: break-it-down
-description: Break a subject down and explain it at the depth, style, and output the user wants — a codebase, feature, implementation, concept, pattern, or general topic. Adjustable depth (high-level overview, practical, technical deep-dive, or guided learning for unfamiliar topics) and output (concise in chat, or a more thorough saved Markdown file). Use when the user asks to "explain X", "break down X", "help me understand X", "what is X", "give me an overview/deep dive on X", "teach me X / I'm new to X", or invokes /break-it-down <subject>.
+description: "Explain a codebase, feature, concept or topic at a chosen depth (overview, practical, deep-dive, guided learning), in chat or as a saved Markdown file. Use for 'explain X', 'break down X', 'help me understand X', 'teach me X', or /break-it-down."
 ---
 
 # Break It Down

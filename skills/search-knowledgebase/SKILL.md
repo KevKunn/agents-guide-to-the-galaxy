@@ -1,6 +1,6 @@
 ---
 name: search-knowledgebase
-description: Searches Kevin's local structured KnowledgeBase and returns current, source-backed answers while respecting Jira state, provenance, archives, and the private boundary. Use when the user says "search the knowledgebase", "look in the knowledgebase", "check my notes", "find this in my second brain", asks what the KnowledgeBase says, or when local project, Jira, DevExpress, or AI-agent knowledge may answer the request.
+description: "Search Kevin's local KnowledgeBase for source-backed answers, respecting Jira state, provenance, archives and the private boundary. Use for 'search the knowledgebase', 'check my notes', or when local project, Jira, DevExpress or AI-agent notes may answer."
 ---
 
 # Search the KnowledgeBase
