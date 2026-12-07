@@ -49,22 +49,28 @@ function validateWalk(w) {
   const all = [...(w.setup ?? []).map((s, i) => [`setup[${i}]`, s]), ...(w.steps ?? []).map((s, i) => [`steps[${i}]`, s])];
   for (const [where, s] of all) {
     if (!s.caption) p.push(`${where}: caption required`);
-    for (const sd of [undefined, ...SIDES]) {
-      const r = sd ? forSide(s, sd) : s;
-      if (!ACTIONS.includes(r.action)) p.push(`${where}${sd ? ` (${sd})` : ''}: action "${r.action}" not one of ${ACTIONS.join(', ')}`);
-      if (NEEDS_TARGET.includes(r.action) && !r.target) p.push(`${where}${sd ? ` (${sd})` : ''}: action ${r.action} needs target`);
-      if (sd) break;
-    }
     if (s.only && !SIDES.includes(s.only)) p.push(`${where}: only must be before or after`);
-    for (const [ci, c] of (s.expect ?? []).entries()) {
-      const kinds = KINDS.filter(k => k in c);
-      if (kinds.length !== 1) p.push(`${where}.expect[${ci}]: exactly one of ${KINDS.join(', ')}`);
-      const k = kinds[0];
-      const ops = OPS.filter(o => o in forSide(c, 'before') || o in forSide(c, 'after'));
-      if (['text', 'value', 'url', 'count'].includes(k) && !ops.length) p.push(`${where}.expect[${ci}]: ${k} needs one of ${OPS.join(', ')}`);
+    for (const sd of SIDES) {
+      if (s.only && s.only !== sd) continue;
+      const r = forSide(s, sd);
+      if (!ACTIONS.includes(r.action)) p.push(`${where} (${sd}): action "${r.action}" not one of ${ACTIONS.join(', ')}`);
+      if (NEEDS_TARGET.includes(r.action) && !r.target) p.push(`${where} (${sd}): action ${r.action} needs target`);
+      for (const [ci, raw] of (s.expect ?? []).entries()) {
+        const c = checkForSide(raw, sd);
+        const kinds = KINDS.filter(k => k in c);
+        if (kinds.length !== 1) p.push(`${where}.expect[${ci}] (${sd}): exactly one of ${KINDS.join(', ')}`);
+        else if (['text', 'value', 'url', 'count'].includes(kinds[0]) && !OPS.some(o => o in c)) p.push(`${where}.expect[${ci}] (${sd}): ${kinds[0]} needs one of ${OPS.join(', ')}`);
+      }
     }
   }
   return p;
+}
+
+function checkForSide(raw, sd) {
+  const c = forSide(raw, sd);
+  const over = raw[sd] ?? {};
+  if (KINDS.some(k => k in over)) for (const k of [...KINDS, ...OPS]) if (!(k in over)) delete c[k];
+  return c;
 }
 
 const sec = t0 => +((Date.now() - t0) / 1000).toFixed(3);
@@ -127,10 +133,7 @@ function compare(kind, c, a) {
 
 async function runChecks(page, list, stepIndex, caption) {
   for (const raw of list ?? []) {
-    const c = forSide(raw, side);
-    const over = raw[side] ?? {};
-    const overKind = KINDS.find(k => k in over);
-    if (overKind) for (const k of [...KINDS, ...OPS]) if (!(k in over)) delete c[k];
+    const c = checkForSide(raw, side);
     const kind = KINDS.find(k => k in c);
     const target = kind === 'url' ? null : c[kind];
     const op = OPS.find(o => o in c) ?? kind;
