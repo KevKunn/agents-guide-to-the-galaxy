@@ -62,6 +62,7 @@ foreach ($k in $Env.Keys) { $vars[$k] = [string]$Env[$k] }
 New-Item -ItemType Directory -Force $StateDir | Out-Null
 $log = Join-Path $StateDir "$Name.out.log"
 $err = Join-Path $StateDir "$Name.err.log"
+Remove-Item $log, $err -Force -Confirm:$false -ErrorAction SilentlyContinue
 $saved = @{}
 foreach ($k in $vars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $vars[$k]) }
 try {
