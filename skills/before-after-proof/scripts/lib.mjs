@@ -98,9 +98,10 @@ export async function launchChromium(scriptDir, { executablePath, headed, log = 
   return { browser, pw: r.pw, info };
 }
 
-export function run(cmd, args, { cwd, logFile, quiet } = {}) {
+export function run(cmd, args, { cwd, logFile, quiet, lowPriority } = {}) {
   return new Promise((resolve) => {
     const child = spawn(cmd, args, { cwd, windowsHide: true });
+    if (lowPriority && child.pid) { try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* keeps normal priority */ } }
     const chunks = [];
     const sink = logFile ? fs.createWriteStream(logFile) : null;
     const onData = d => { chunks.push(d); sink?.write(d); if (!quiet && !sink) process.stdout.write(d); };

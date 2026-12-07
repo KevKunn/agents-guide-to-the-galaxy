@@ -112,7 +112,7 @@ async function renderJob(j) {
   const a = [path.join(HERE, 'postprod.mjs'), '--out', out];
   if (j.afterOnly) a.push('--single', path.join(j.dir, 'after'));
   else a.push('--before', path.join(j.dir, 'before'), '--after', path.join(j.dir, 'after'));
-  const r = await renderQueue(() => run(process.execPath, a, { logFile: path.join(j.dir, 'postprod.log') }));
+  const r = await renderQueue(() => run(process.execPath, a, { logFile: path.join(j.dir, 'postprod.log'), lowPriority: true }));
   return r.code === 0 ? { code: 0, video: rel(out), timeline: rel(path.join(j.dir, `${j.id}.timeline.json`)) } : { code: r.code, error: r.out.trim().split('\n').slice(-4).join('\n') };
 }
 
