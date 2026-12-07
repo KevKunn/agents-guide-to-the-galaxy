@@ -42,28 +42,34 @@ walk file, and reuse the walk for every later run.
 
 ## Workflow
 
-1. **Scope.** One package per change (ticket, commit range). Per package, list the walks: each proves one behaviour
-   the reviewer should see. Note which walks write data and which screens exist only after the change (`afterOnly`).
+1. **Scope.** One package per change (ticket, commit range), with a `goal` saying what it delivers. Per package, list
+   the walks: each proves one behaviour the reviewer should see. Note which walks write data and which screens exist
+   only after the change (`afterOnly`).
 2. **Baseline first.** Build the before side from an export (`git archive` or `git worktree add`) of the base commit,
    never from the shared checkout. Record the base and tip commit ids in the manifest labels.
 3. **Hosts and data.** Each side: own port, own database copy, outbound side effects (mail, jobs, webhooks) off,
    configured through environment variables (`scripts/start-hosts.ps1` for .NET hosts). Walks that write need
    databases restorable to the same state for every run. Never share a database with another session.
    App starts and database restores follow the user's go rules: list the sequence with predicted results first.
-4. **Walks.** Write `walks/<id>.json` (schema in `references/walk-schema.md`). Put the expected difference into
-   checks with `before`/`after` overrides, so a missing change fails the run. Mark data-changing steps `writes: true`.
+4. **Walks.** Write `walks/<id>.json` (schema in `references/walk-schema.md`). Every walk states its `goal` and its
+   `changes` (the differences to look for, including removed entries and one-sided steps); a walk without `changes`
+   is a regression check. Put the expected difference into checks with `before`/`after` overrides, so a missing
+   change fails the run. Mark data-changing steps `writes: true`.
 5. **Dry run.** `node scripts/run.mjs manifest.json --dry` on both sides: stops before the first write, no video.
    Fix selectors until both sides pass.
 6. **Record.** Restore the databases if walks write, then `node scripts/run.mjs manifest.json`. Both sides record at
    once; each video renders in the background as soon as its pair is done; the page is rebuilt at the end.
-7. **Evaluate.** Per walk: exit status and `checks.json` of both sides; open the step screenshot pairs that matter.
+7. **Evaluate.** Per walk, against its `goal` and `changes`: exit status and `checks.json` of both sides; open the
+   step screenshot pairs that matter.
    A deviation on the before side usually means the walk or the data is wrong, not the change. After a fix, rerun
    only that side: `--side after --walk <id>`.
 8. **Look at the video once** before presenting: `ffprobe` it and extract a frame from the start, middle and end
    (`ffmpeg -ss <t> -i <mp4> -frames:v 1 f.png`), and check both panels, labels, caption bar and end card.
 9. **Present.** Serve the output folder (`node scripts/proof-server.mjs <outRoot> --port <port>`, or the launch.json
    entry in `references/runner.md`) and open it in the built-in browser pane; `file://` does not play the videos
-   reliably. The user approves or rejects per row and pastes "Copy decisions" back into the chat.
+   reliably. In chat, give per walk its goal and what to look at, not only the check counts. The user approves or
+   rejects per row and pastes "Copy decisions" back into the chat. Texts fixed after recording: edit the walk files
+   or manifest, then rerun only `build-page.mjs`.
 10. **Clean up.** Stop every host started for the run (`start-hosts.ps1 -Name <n> -Stop` checks command lines) and the
     proof server once the user is done with the page.
 
@@ -126,3 +132,5 @@ Covers a changed label (override check), a step that exists only after the chang
 - **Hand-written cards.** Title and end cards come from the walk and `checks.json`. Put everything the reviewer must
   see into checks with clear `label`s instead of editing cards.
 - **file:// pages.** Serve the page over HTTP; video seeking needs range requests.
+- **Rows without a goal.** A reviewer who does not know the goal cannot judge the row, and reads removed entries as a
+  bug ("why does the old one have more options?"). State the goal, name removals and one-sided steps in `changes`.

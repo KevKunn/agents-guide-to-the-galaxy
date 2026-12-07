@@ -2,6 +2,11 @@
   "id": "phone-validation",
   "title": "Phone number validation",
   "description": "Letters in the new Phone field show an error; a valid number clears it.",
+  "goal": "The new Phone field rejects letters and accepts a valid number.",
+  "changes": [
+    "Letters in Phone show an error that mentions digits when the field is left",
+    "A valid number removes the error"
+  ],
   "steps": [
     { "caption": "Open the order form", "action": "goto", "value": "/", "expect": [{ "visible": "#phone" }] },
     { "caption": "Type letters into Phone", "action": "type", "target": "#phone", "value": "call me", "delayMs": 50 },

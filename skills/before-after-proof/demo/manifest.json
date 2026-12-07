@@ -10,12 +10,14 @@
       "id": "change-1",
       "title": "Change 1: phone field",
       "description": "Adds a Phone field and renames the Email label.",
+      "goal": "Customers can leave a phone number with their order request.",
       "walks": ["walks/order-form.json"]
     },
     {
       "id": "change-2",
       "title": "Change 2: phone validation",
       "description": "Chained on change 1: its after recording is this change's before recording.",
+      "goal": "Phone numbers with letters are rejected before the request is sent.",
       "after": { "label": "demo-after-2" },
       "walks": [
         { "walk": "walks/order-form.json", "reuseBefore": "change-1" },

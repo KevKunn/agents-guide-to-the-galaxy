@@ -3,13 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, readJson, writeJson, stepKeys, forSide, launchChromium, SIDES } from './lib.mjs';
+import { parseArgs, readJson, writeJson, stepKeys, forSide, launchChromium, validateWalk, checkForSide, SIDES, KINDS, OPS } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ACTIONS = ['goto', 'reload', 'click', 'dblclick', 'fill', 'type', 'select', 'check', 'uncheck', 'press', 'hover', 'scroll', 'waitFor', 'wait', 'upload', 'none'];
-const NEEDS_TARGET = ['click', 'dblclick', 'fill', 'type', 'select', 'check', 'uncheck', 'hover', 'waitFor', 'upload'];
-const KINDS = ['visible', 'hidden', 'text', 'value', 'count', 'url'];
-const OPS = ['equals', 'contains', 'matches', 'atLeast', 'atMost'];
 const DEFAULT_VIEWPORT = { width: 1920, height: 1400 };
 
 class Abort extends Error {}
@@ -40,38 +36,6 @@ const checks = [];
 const stepsOut = [];
 let error = null;
 let currentDialog = 'dismiss';
-
-function validateWalk(w) {
-  const p = [];
-  if (!w.id || !/^[A-Za-z0-9._-]+$/.test(w.id)) p.push('id: required, letters, digits, . _ - only');
-  if (!w.title) p.push('title: required');
-  if (!Array.isArray(w.steps) || !w.steps.length) p.push('steps: required, non-empty');
-  const all = [...(w.setup ?? []).map((s, i) => [`setup[${i}]`, s]), ...(w.steps ?? []).map((s, i) => [`steps[${i}]`, s])];
-  for (const [where, s] of all) {
-    if (!s.caption) p.push(`${where}: caption required`);
-    if (s.only && !SIDES.includes(s.only)) p.push(`${where}: only must be before or after`);
-    for (const sd of SIDES) {
-      if (s.only && s.only !== sd) continue;
-      const r = forSide(s, sd);
-      if (!ACTIONS.includes(r.action)) p.push(`${where} (${sd}): action "${r.action}" not one of ${ACTIONS.join(', ')}`);
-      if (NEEDS_TARGET.includes(r.action) && !r.target) p.push(`${where} (${sd}): action ${r.action} needs target`);
-      for (const [ci, raw] of (s.expect ?? []).entries()) {
-        const c = checkForSide(raw, sd);
-        const kinds = KINDS.filter(k => k in c);
-        if (kinds.length !== 1) p.push(`${where}.expect[${ci}] (${sd}): exactly one of ${KINDS.join(', ')}`);
-        else if (['text', 'value', 'url', 'count'].includes(kinds[0]) && !OPS.some(o => o in c)) p.push(`${where}.expect[${ci}] (${sd}): ${kinds[0]} needs one of ${OPS.join(', ')}`);
-      }
-    }
-  }
-  return p;
-}
-
-function checkForSide(raw, sd) {
-  const c = forSide(raw, sd);
-  const over = raw[sd] ?? {};
-  if (KINDS.some(k => k in over)) for (const k of [...KINDS, ...OPS]) if (!(k in over)) delete c[k];
-  return c;
-}
 
 const sec = t0 => +((Date.now() - t0) / 1000).toFixed(3);
 const norm = v => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v;
@@ -243,7 +207,7 @@ await browser.close();
 
 const failed = checks.filter(c => !c.ok);
 writeJson(path.join(outDir, 'steps.json'), {
-  walk: { id: walk.id, title: walk.title, description: walk.description ?? '', file: walkFile, steps: walk.steps.map((s, i) => ({ key: keys[i], caption: s.caption, only: s.only ?? null, writes: !!s.writes })) },
+  walk: { id: walk.id, title: walk.title, description: walk.description ?? '', goal: walk.goal, changes: walk.changes ?? [], file: walkFile, steps: walk.steps.map((s, i) => ({ key: keys[i], caption: s.caption, only: s.only ?? null, writes: !!s.writes })) },
   side, label: args.label ?? side, base: args.base, viewport, dry: DRY, recordedAt: new Date(t0).toISOString(),
   playwright: info, video: 'video.webm', closeAt, steps: stepsOut,
 });

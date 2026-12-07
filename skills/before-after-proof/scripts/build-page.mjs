@@ -13,7 +13,17 @@ if (!root || !exists(path.join(root, 'run-summary.json'))) {
 }
 const summary = readJson(path.join(root, 'run-summary.json'));
 const rel = p => path.relative(root, p).split(path.sep).join('/');
-const readIf = f => (exists(f) ? readJson(f) : null);
+const readIf = f => { try { return exists(f) ? readJson(f) : null; } catch { return null; } };
+
+const manifest = summary.manifest ? readIf(summary.manifest) : null;
+const manifestPkgs = new Map((manifest?.packages ?? []).map(p => [p.id, p]));
+const walkFiles = new Map();
+for (const p of manifest?.packages ?? []) for (const w of p.walks ?? []) {
+  const file = path.resolve(path.dirname(summary.manifest), typeof w === 'string' ? w : w.walk);
+  const cur = readIf(file);
+  if (cur?.id) walkFiles.set(`${p.id}/${cur.id}`, cur);
+}
+const currentWalk = (key, recorded) => walkFiles.get(key) ?? (recorded?.file ? readIf(recorded.file) : null) ?? recorded ?? {};
 
 function sideData(dir) {
   const steps = readIf(path.join(dir, 'steps.json'));
@@ -46,11 +56,14 @@ const walks = summary.walks.map(w => {
   const keys = timeline ? timeline.steps.map(s => s.key) : stepKeys(walkInfo.steps ?? []);
   const captions = Object.fromEntries((walkInfo.steps ?? []).map(s => [s.key, s.caption]));
   const find = (side, k) => side?.steps.find(s => s.key === k) ?? null;
+  const cur = currentWalk(`${w.pkg}/${w.walk}`, walkInfo);
   return {
     pkg: w.pkg,
     id: w.walk,
     title: walkInfo.title ?? w.walk,
     description: walkInfo.description ?? '',
+    goal: cur.goal ?? '',
+    changes: Array.isArray(cur.changes) ? cur.changes : [],
     afterOnly: !!w.afterOnly,
     video: w.render?.code === 0 ? w.render.video : null,
     renderNote: w.render?.code === 0 ? null : w.render?.error ?? w.render?.skipped ?? 'not rendered',
@@ -74,7 +87,8 @@ const data = {
   packages: summary.packages.filter(p => walks.some(w => w.pkg === p.id)).map(p => {
     const ws = walks.filter(w => w.pkg === p.id);
     const labels = s => [...new Set(ws.map(w => w[s]?.label).filter(Boolean))].join(', ') || p[s]?.label || '-';
-    return { ...p, before: { ...p.before, label: labels('before') }, after: { ...p.after, label: labels('after') }, walks: ws };
+    const goal = manifestPkgs.get(p.id)?.goal ?? p.goal ?? '';
+    return { ...p, goal, before: { ...p.before, label: labels('before') }, after: { ...p.after, label: labels('after') }, walks: ws };
   }),
 };
 

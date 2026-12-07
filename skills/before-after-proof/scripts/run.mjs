@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs, readJson, writeJson, exists, run, limiter } from './lib.mjs';
+import { parseArgs, readJson, writeJson, exists, run, limiter, validateWalk } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2), ['dry', 'no-render', 'no-page']);
@@ -33,12 +33,15 @@ const problems = [];
 const jobs = [];
 for (const pkg of M.packages ?? []) {
   if (!pkg.id) { problems.push('a package has no id'); continue; }
+  if (pkg.goal !== undefined && (typeof pkg.goal !== 'string' || !pkg.goal.trim())) problems.push(`${pkg.id}: goal must be a non-empty string`);
   const sideCfg = s => ({ ...(M[s] ?? {}), ...(pkg[s] ?? {}) });
   for (const w of pkg.walks ?? []) {
     const spec = typeof w === 'string' ? { walk: w } : w;
     const walkFile = path.resolve(base, spec.walk);
     if (!exists(walkFile)) { problems.push(`${pkg.id}: walk file not found: ${walkFile}`); continue; }
     const walk = readJson(walkFile);
+    const invalid = validateWalk(walk);
+    if (invalid.length) { problems.push(`${pkg.id}: walk ${walkFile} is invalid:\n  ${invalid.join('\n  ')}`); continue; }
     jobs.push({
       pkg, walkFile, walk, id: walk.id, spec,
       afterOnly: !!spec.afterOnly,
@@ -143,7 +146,7 @@ writeJson(path.join(outRoot, 'run-summary.json'), {
   finishedAt: new Date().toISOString(),
   seconds: Math.round((Date.now() - t0) / 100) / 10,
   dry: DRY,
-  packages: (M.packages ?? []).map(p => ({ id: p.id, title: p.title ?? p.id, description: p.description ?? '', before: { ...(M.before ?? {}), ...(p.before ?? {}) }, after: { ...(M.after ?? {}), ...(p.after ?? {}) } })),
+  packages: (M.packages ?? []).map(p => ({ id: p.id, title: p.title ?? p.id, description: p.description ?? '', goal: p.goal ?? '', before: { ...(M.before ?? {}), ...(p.before ?? {}) }, after: { ...(M.after ?? {}), ...(p.after ?? {}) } })),
   walks: order.filter(k => merged.has(k)).map(k => merged.get(k)),
 });
 console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)} s; summary ${path.join(outRoot, 'run-summary.json')}`);

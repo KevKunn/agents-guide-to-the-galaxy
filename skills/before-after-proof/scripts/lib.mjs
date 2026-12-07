@@ -39,6 +39,47 @@ export function forSide(obj, side) {
   return { ...rest, ...(side === 'before' ? before : after) };
 }
 
+export const ACTIONS = ['goto', 'reload', 'click', 'dblclick', 'fill', 'type', 'select', 'check', 'uncheck', 'press', 'hover', 'scroll', 'waitFor', 'wait', 'upload', 'none'];
+export const NEEDS_TARGET = ['click', 'dblclick', 'fill', 'type', 'select', 'check', 'uncheck', 'hover', 'waitFor', 'upload'];
+export const KINDS = ['visible', 'hidden', 'text', 'value', 'count', 'url'];
+export const OPS = ['equals', 'contains', 'matches', 'atLeast', 'atMost'];
+
+export function checkForSide(raw, sd) {
+  const c = forSide(raw, sd);
+  const over = raw[sd] ?? {};
+  if (KINDS.some(k => k in over)) for (const k of [...KINDS, ...OPS]) if (!(k in over)) delete c[k];
+  return c;
+}
+
+const filled = s => typeof s === 'string' && s.trim() !== '';
+
+export function validateWalk(w) {
+  const p = [];
+  if (!w.id || !/^[A-Za-z0-9._-]+$/.test(w.id)) p.push('id: required, letters, digits, . _ - only');
+  if (!w.title) p.push('title: required');
+  if (!filled(w.goal)) p.push('goal: required, what the change is meant to achieve on this screen, or that no change is intended');
+  if (w.changes !== undefined && (!Array.isArray(w.changes) || !w.changes.every(filled))) p.push('changes: must be a list of non-empty strings');
+  if (!Array.isArray(w.steps) || !w.steps.length) p.push('steps: required, non-empty');
+  const all = [...(w.setup ?? []).map((s, i) => [`setup[${i}]`, s]), ...(w.steps ?? []).map((s, i) => [`steps[${i}]`, s])];
+  for (const [where, s] of all) {
+    if (!s.caption) p.push(`${where}: caption required`);
+    if (s.only && !SIDES.includes(s.only)) p.push(`${where}: only must be before or after`);
+    for (const sd of SIDES) {
+      if (s.only && s.only !== sd) continue;
+      const r = forSide(s, sd);
+      if (!ACTIONS.includes(r.action)) p.push(`${where} (${sd}): action "${r.action}" not one of ${ACTIONS.join(', ')}`);
+      if (NEEDS_TARGET.includes(r.action) && !r.target) p.push(`${where} (${sd}): action ${r.action} needs target`);
+      for (const [ci, raw] of (s.expect ?? []).entries()) {
+        const c = checkForSide(raw, sd);
+        const kinds = KINDS.filter(k => k in c);
+        if (kinds.length !== 1) p.push(`${where}.expect[${ci}] (${sd}): exactly one of ${KINDS.join(', ')}`);
+        else if (['text', 'value', 'url', 'count'].includes(kinds[0]) && !OPS.some(o => o in c)) p.push(`${where}.expect[${ci}] (${sd}): ${kinds[0]} needs one of ${OPS.join(', ')}`);
+      }
+    }
+  }
+  return p;
+}
+
 function playwrightCandidates(scriptDir) {
   const skillRoot = path.resolve(scriptDir, '..');
   const exeDir = path.dirname(process.execPath);

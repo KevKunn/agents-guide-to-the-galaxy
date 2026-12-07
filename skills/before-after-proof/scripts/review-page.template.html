@@ -41,6 +41,14 @@
   .walk-head h3 { margin: 0; font-size: 18px; }
   .walk-id { font-family: Consolas, monospace; color: var(--muted); font-size: 13px; }
   .desc { margin: 4px 0 12px; color: var(--muted); }
+  .goal { margin: 10px 0 12px; padding: 10px 14px; background: var(--chip); border-left: 4px solid var(--accent); border-radius: 6px; }
+  .goal h4 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+  .goal h4 + * { margin: 2px 0 0; }
+  .goal h4:not(:first-child) { margin-top: 8px; }
+  .goal ul { padding-left: 20px; }
+  .goal .none { font-style: italic; }
+  .goal .missing-goal { color: var(--fail); }
+  .pkg-goal { margin: 0 0 12px; }
   .badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; background: var(--chip); }
   .badge.ok { color: var(--ok); } .badge.fail { color: var(--fail); font-weight: 600; }
   .grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr); gap: 20px; }
@@ -121,6 +129,16 @@ function shot(name, p, w) {
   return el('div', {}, el('div', { class: 'lbl ' + name + '-c', text: name }), el('div', { class: 'missing', text: why }));
 }
 
+const NO_CHANGE = 'No visible change intended; this walk guards against regressions.';
+
+function goalBlock(w) {
+  return el('div', { class: 'goal' },
+    el('h4', { text: 'Goal' }),
+    w.goal ? el('p', { text: w.goal }) : el('p', { class: 'missing-goal', text: 'No goal stated in the walk file.' }),
+    el('h4', { text: 'What to look at' }),
+    w.changes.length ? el('ul', {}, w.changes.map(c => el('li', { text: c }))) : el('p', { class: 'none', text: NO_CHANGE }));
+}
+
 function walkRow(w) {
   const key = `${w.pkg}/${w.id}`;
   const st = store[key] || (store[key] = { decision: null, comment: '' });
@@ -150,6 +168,7 @@ function walkRow(w) {
   art.append(
     el('div', { class: 'walk-head' }, el('h3', { text: w.title }), el('span', { class: 'walk-id', text: key }),
       w.afterOnly ? el('span', { class: 'badge', text: 'after only' }) : null),
+    goalBlock(w),
     el('div', { class: 'desc', text: w.description }),
     el('div', { class: 'grid' }, video,
       el('div', {}, w.afterOnly ? null : sideSummary('before', w.before), sideSummary('after', w.after),
@@ -163,6 +182,7 @@ const main = document.getElementById('main');
 for (const p of DATA.packages) {
   main.append(el('section', { class: 'pkg' },
     el('h2', { text: p.title }),
+    p.goal ? el('div', { class: 'goal pkg-goal' }, el('h4', { text: 'Package goal' }), el('p', { text: p.goal })) : null,
     el('div', { class: 'pkg-meta' }, p.description ? p.description + ' ' : '',
       el('span', { class: 'before-c', text: 'Before: ' + (p.before.label || '-') }), ' / ', el('span', { class: 'after-c', text: 'After: ' + (p.after.label || '-') })),
     p.walks.map(walkRow)));

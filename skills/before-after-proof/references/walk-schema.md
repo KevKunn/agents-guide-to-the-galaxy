@@ -7,7 +7,9 @@ versions go into `only` and per-side overrides, never into a second file.
 {
   "id": "order-form",
   "title": "Order request with phone number",
-  "description": "One line: what the reviewer should see change.",
+  "description": "One line: what the walk does.",
+  "goal": "The order form asks for a phone number. Sending a request must work as before.",
+  "changes": ["New field \"Phone\" (step \"Enter a phone number\", after only)", "Unchanged: send, confirmation"],
   "viewport": { "width": 1920, "height": 1400 },
   "holdMs": 1200,
   "timeoutMs": 30000,
@@ -26,6 +28,8 @@ versions go into `only` and per-side overrides, never into a second file.
 | `id` | yes | Letters, digits, `.`, `_`, `-`. Names the output folder and the mp4. |
 | `title` | yes | Title card and review page heading. |
 | `description` | no | One line on the title card and the review row. |
+| `goal` | yes | What the change is meant to achieve on this screen, in the reviewer's words, or that no change is intended. First thing in the review row. |
+| `changes` | no | List of non-empty strings: the concrete differences to look for. Missing or empty: the row says "No visible change intended; this walk guards against regressions." |
 | `viewport` | no | Recording size. Default 1920x1400 (tall enough for grids; 1080 cut grids off). |
 | `holdMs` | no | Default pause after each step so the viewer can read it. Default 1200. |
 | `timeoutMs` | no | Playwright action timeout. Default 30000. |
@@ -33,6 +37,29 @@ versions go into `only` and per-side overrides, never into a second file.
 | `locale`, `timezoneId` | no | Browser locale and time zone. Set them: date and number formats follow the locale. |
 | `setup` | no | Steps run in a separate context **without video** (login, warm-up loads). Cookies and storage carry into the recorded context. |
 | `steps` | yes | The recorded steps, in order. |
+
+## Goal and changes
+
+Changed walk:
+
+```json
+"goal": "Invoicing and the Company list are removed from the navigation. The old version has more entries because those entries are what was removed.",
+"changes": [
+  "The Invoices group is gone",
+  "The Company entry under Management is gone",
+  "The steps that open the invoice list exist only on the before side"
+]
+```
+
+No-change walk (no `changes`):
+
+```json
+"goal": "No change intended. Regression check: product list and product detail look and work as before."
+```
+
+Name removed things and steps that exist on one side only; otherwise the reviewer reads them as a bug.
+The review page reads both fields from the current walk file, so texts corrected after recording show after
+`build-page.mjs` without a new recording.
 
 ## Step fields
 
@@ -98,6 +125,7 @@ Time spent waiting in a step (action plus checks) is what post-production may sp
 ## Writing good walks
 
 - One walk proves one behaviour. Five short walks review better than one long one.
+- Every walk states its `goal`, and `changes` unless nothing should change.
 - Every step that matters to the reviewer gets a check; a step without checks only proves that the click did not throw.
 - Put the expected difference into the checks (`after` overrides): the run then fails if the change is missing.
 - Mark every data-changing step `writes: true` and run `--dry` first.

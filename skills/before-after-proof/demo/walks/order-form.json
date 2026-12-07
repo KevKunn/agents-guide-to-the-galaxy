@@ -2,6 +2,12 @@
   "id": "order-form",
   "title": "Order request with phone number",
   "description": "The form gains a Phone field and the Email label is renamed; sending still confirms request #1001.",
+  "goal": "The order form asks for a phone number and calls the e-mail field \"E-mail address\". Sending a request must work as before.",
+  "changes": [
+    "New field \"Phone\" (step \"Enter a phone number\", after only)",
+    "Label \"Email\" becomes \"E-mail address\"",
+    "Unchanged: product, quantity, send, confirmation \"Request #1001\""
+  ],
   "viewport": { "width": 1280, "height": 900 },
   "holdMs": 1000,
   "steps": [
